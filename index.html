@@ -1,0 +1,3922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manga Page Studio · 漫画拼页工作台</title>
+<style>
+  :root{
+    --bg:#17191d; --panel:#22252b; --panel2:#2a2e36; --line:#3a404a;
+    --txt:#e6e8ec; --dim:#9aa3b0; --accent:#5b9dff; --accent2:#ffb454; --danger:#e05252;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg); color:var(--txt); overflow:hidden;
+    font:13px/1.45 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  #topbar{
+    height:46px; display:flex; align-items:center; gap:14px; padding:0 12px;
+    background:var(--panel); border-bottom:1px solid var(--line);
+  }
+  .brand{font-weight:600; letter-spacing:.3px; color:#fff}
+  .brand small{color:var(--dim); font-weight:400; margin-left:6px}
+  .tb{display:flex; align-items:center; gap:6px}
+  .tb.grow{margin-left:auto}
+  button{
+    background:var(--panel2); color:var(--txt); border:1px solid var(--line);
+    border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px;
+  }
+  button:hover{border-color:#5a6372; background:#333945}
+  button:active{transform:translateY(1px)}
+  button.primary{background:#2d5fb8; border-color:#3b74d8; color:#fff}
+  button.primary:hover{background:#3569c6}
+  button.danger{border-color:#7a3b3b; color:#ffb3b3}
+  button.danger:hover{background:#3a2424}
+  button.on{background:#2d5fb8; border-color:#3b74d8; color:#fff}
+  main{display:flex; height:calc(100% - 46px)}
+  #stage{flex:1; position:relative; overflow:hidden; cursor:default}
+  #canvas{display:block; touch-action:none}
+  #stage{min-width:0}
+  #maskBar{position:absolute; top:12px; left:12px; display:flex; flex-wrap:wrap; align-items:center; gap:5px;
+    max-width:calc(100% - 24px); padding:5px; background:var(--panel); border:1px solid #44746d; border-radius:6px}
+  #maskBar[hidden],#maskBar [hidden]{display:none}
+  #maskBadge{padding:0 6px;color:#a3fff2;font-variant-numeric:tabular-nums}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  #topbar .tb{flex-shrink:0} #topbar{overflow-x:auto;overflow-y:hidden}
+  .preset-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+  .preset-grid button{min-width:0;padding:5px 2px;font-size:11px;line-height:1.2}
+  .preset-grid svg{display:block;width:100%;height:52px;margin:0 auto 3px;fill:#d4e3dd;stroke:#2d5c52;stroke-width:2;stroke-linejoin:round}
+  .preset-grid button:hover svg{fill:#9de4d4}
+  .tool-icon{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  #btnToolLasso.on,#btnToolPen.on{background:#185b50;border-color:#389f8d}
+  @media(max-width:1050px){#topbar{gap:6px;overflow-x:auto} #topbar .brand,#topbar .tb{flex:none} .brand small{display:none}}
+  @media(max-width:640px){main{flex-direction:column} #side{width:100%;height:39%;border-left:0;border-top:1px solid var(--line)} #stage{min-height:0}}
+  #hint{
+    position:absolute; left:14px; bottom:12px; color:var(--dim); font-size:12px;
+    background:rgba(0,0,0,.45); padding:6px 10px; border-radius:6px; pointer-events:none;
+    max-width:70%; line-height:1.6;
+  }
+  #side{
+    width:334px; flex:none; background:var(--panel); border-left:1px solid var(--line);
+    display:flex; flex-direction:column; min-height:0;
+  }
+  .tabs{display:flex; border-bottom:1px solid var(--line)}
+  .tabs button{
+    flex:1; border:0; border-radius:0; background:transparent; padding:9px 0;
+    color:var(--dim); border-bottom:2px solid transparent;
+  }
+  .tabs button.on{color:#fff; border-bottom-color:var(--accent); background:#262a32}
+  #tabBody{flex:1; overflow-y:auto; padding:12px}
+  #tabBody::-webkit-scrollbar{width:10px}
+  #tabBody::-webkit-scrollbar-thumb{background:#3c434e; border-radius:5px}
+  h3.sec{
+    font-size:11.5px; letter-spacing:.6px; text-transform:uppercase; color:var(--dim);
+    margin:16px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line);
+  }
+  h3.sec:first-child{margin-top:0}
+  .row{display:flex; gap:8px; align-items:center; margin-bottom:8px}
+  .row.wrap{flex-wrap:wrap}
+  .fld{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px}
+  .fld>span{color:var(--dim); flex:none; font-size:12px}
+  .fld>em{color:#6c7684; font-style:normal; font-size:11px; margin-left:4px}
+  input[type=number],input[type=text],select,textarea{
+    background:#191c21; color:var(--txt); border:1px solid var(--line); border-radius:5px;
+    padding:4px 6px; font-size:12.5px; font-family:inherit; width:100%; min-width:0;
+  }
+  input[type=range]{width:100%; accent-color:var(--accent)}
+  textarea{resize:vertical; min-height:70px; line-height:1.5}
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--accent)}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:7px}
+  .grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:6px}
+  .mini{font-size:11.5px; color:#6c7684; line-height:1.5; margin:2px 0 8px}
+  .card{background:var(--panel2); border:1px solid var(--line); border-radius:7px; padding:9px; margin-bottom:8px}
+  .rowcard{display:flex; align-items:center; gap:6px; margin-bottom:6px}
+  .rowcard .idx{width:42px; color:var(--accent2); font-size:11.5px; flex:none}
+  .rowcard input[type=number]{width:62px}
+  .rowcard .cells{flex:1; display:flex; gap:4px}
+  .rowcard .cells input{width:100%}
+  .thumbwrap{display:grid; grid-template-columns:repeat(3,1fr); gap:7px}
+  .thumb{
+    position:relative; aspect-ratio:1; background:#191c21; border:1px solid var(--line);
+    border-radius:6px; overflow:hidden; cursor:pointer;
+  }
+  .thumb img{width:100%; height:100%; object-fit:cover; display:block}
+  .thumb:hover{border-color:var(--accent)}
+  .thumb .cap{
+    position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,.66);
+    font-size:10px; padding:2px 4px; color:#cfd6e0; text-align:center;
+  }
+  .pill{
+    display:inline-block; padding:1px 7px; border-radius:99px; font-size:11px;
+    background:#2f3742; color:#b9c3d1;
+  }
+  .pill.warn{background:#4a3a1e; color:#ffca7a}
+  .pill.ok{background:#1f3d2c; color:#7fd6a2}
+  .sep{height:1px; background:var(--line); margin:14px 0}
+  .kbd{font-family:ui-monospace,Consolas,monospace; background:#2b303a; border-radius:4px; padding:1px 5px; font-size:11px}
+  #inlineEditor{
+    position:absolute; z-index:40; width:230px; max-width:calc(100% - 20px);
+    background:rgba(28,31,38,.96); border:1px solid var(--accent); border-radius:8px;
+    padding:8px; box-shadow:0 10px 28px rgba(0,0,0,.55);
+  }
+  #inlineEditor[hidden]{display:none}
+  #inlineEditor textarea{min-height:66px; background:#14171c; font-size:13px}
+  .ie-bar{display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:6px; font-size:11px; color:var(--dim)}
+  .fx-chips{display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:8px}
+  .fx-chip{display:flex; align-items:center; gap:6px; padding:5px 7px; text-align:left; font-size:11.5px; background:#1f232b}
+  .fx-chip:hover{border-color:var(--accent); background:#282d38}
+  .fx-dot{width:14px; height:14px; border-radius:4px; flex:none; border:1px solid #ffffff33}
+  .btn-xs{padding:3px 6px; font-size:11.5px}
+  #btnToolFx.on{background:#68337c; border-color:#b164d1}
+  details.compact{margin-bottom:8px}
+  details.compact summary{cursor:pointer; font-size:11.5px; color:var(--dim); user-select:none; margin-bottom:5px}
+  .res-card{background:#1b1f26; border:1px solid var(--line); border-radius:7px; padding:8px; margin-bottom:8px}
+  .res-head{display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; font-size:12px}
+  .res-head b{color:#a3fff2; font-variant-numeric:tabular-nums}
+  .ratio-row{display:flex; align-items:center; gap:4px; margin-bottom:6px}
+  .ratio-row input{min-width:0; flex:1}
+  .ratio-row .colon{color:var(--dim); font-weight:700; flex:none}
+  .ratio-presets{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin-bottom:7px}
+  .ratio-presets button{padding:3px 2px; font-size:11px}
+  #toast{
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+    background:#2b3240; color:#e9edf3; padding:9px 16px; border-radius:8px;
+    border:1px solid #46506333; box-shadow:0 6px 24px #0008; opacity:0; pointer-events:none;
+    transition:.22s; font-size:12.5px; z-index:99;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <div class="brand">Manga Page Studio<small>B5 日漫 · 竖排嵌字</small></div>
+  <div class="tb">
+    <button id="btnNew">新建</button>
+    <button id="btnOpenProj">打开工程</button>
+    <button id="btnSaveProj">保存工程</button>
+  </div>
+  <div class="tb">
+    <button id="btnUndo" title="撤销 Ctrl+Z">↶</button>
+    <button id="btnRedo" title="重做 Ctrl+Y">↷</button>
+  </div>
+  <div class="tb">
+    <button id="btnToolSelect" class="on" title="选择/调整 (V)">选择</button>
+    <button id="btnToolBalloon" title="画气泡 (B)">气泡</button>
+    <button id="btnToolText" title="加文字 (T)">文字</button>
+    <button id="btnToolFx" title="漫感特效层 (X)：集中线 / 速度线 / 阴郁线 / 闪光 / 网点">✦ 特效</button>
+    <!-- Lucide ISC License. Copyright (c) 2026 Lucide Icons and Contributors.
+    Permission to use, copy, modify, and/or distribute this software for any
+    purpose with or without fee is hereby granted, provided that the above
+    copyright notice and this permission notice appear in all copies.
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+    WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+    MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+    ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+    WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+    ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+    OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE. -->
+    <button id="btnToolLasso" class="tool-icon" title="自由套索 (L)：拖动描轮廓" aria-label="自由套索"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.704 14.467a10 8 0 1 1 3.115 2.375"/><path d="M7 22a5 5 0 0 1-2-3.994"/><circle cx="5" cy="16" r="2"/></svg>套索</button>
+    <button id="btnToolPen" class="tool-icon" title="贝塞尔钢笔 (P)：点按放锚点，拖动拉曲线" aria-label="贝塞尔钢笔"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 13-.654-4.736a4 4 0 00-2.756-3.266l-9.163-2.9a2 2 0 00-2.017.493l-.82.819a2 2 0 00-.492 2.017l2.9 9.163a4 4 0 003.266 2.756L13 18"/><path d="M18.648 12.352a1.205 1.205 0 011.704 0l1.296 1.296a1.205 1.205 0 010 1.704l-6.296 6.296a1.205 1.205 0 01-1.704 0l-1.296-1.296a1.205 1.205 0 010-1.704z"/><path d="m3 3 6.586 6.586"/><circle cx="11" cy="11" r="2"/></svg>钢笔</button>
+  </div>
+  <div class="tb" aria-label="分镜工具">
+    <button id="btnToolFrame" title="分镜 (F)：拖动格子或顶点；Alt 拖出新格；Shift 锁定正方形">□ 分镜</button>
+    <button id="btnToolPoly" title="多边形 (G)：逐点描边，点回首点或 Enter 完成">◇ 多边形</button>
+  </div>
+  <div class="tb grow">
+    <button id="btnSnapToggle" class="on" title="比例/对齐吸附辅助线（拖动时按住 Alt 可临时关闭）">🧲 吸附</button>
+    <button id="btnZoomOut">−</button>
+    <span id="zoomLabel" style="width:44px;text-align:center;color:var(--dim)">140%</span>
+    <button id="btnZoomIn">+</button>
+    <button id="btnFit">适应</button>
+    <button id="btnExport2" class="primary">导出 PNG</button>
+  </div>
+</div>
+
+<main>
+  <section id="stage"><canvas id="canvas"></canvas><div id="maskBar" hidden>
+    <span id="maskBadge" aria-live="polite"></span>
+    <button id="maskClose" title="闭合路径（Enter）">闭合路径</button>
+    <button id="maskKeep" class="primary">保留内部</button>
+    <button id="maskHide">隐藏内部</button>
+    <button id="maskLift">提到前景</button>
+    <button id="maskCancel" title="取消路径（Esc）">取消</button>
+  </div><div id="inlineEditor" hidden><textarea id="inlineInput" rows="3" placeholder="输入台词或拟声词…"></textarea><div class="ie-bar"><span>Ctrl+Enter 完成 · Esc 取消</span><button id="inlineOk" class="primary btn-xs">完成</button></div></div><div id="hint"></div></section>
+  <aside id="side">
+    <div class="tabs">
+      <button data-tab="layout" class="on">版式</button>
+      <button data-tab="element">图片 / 元素</button>
+      <button data-tab="export">导出</button>
+    </div>
+    <div id="tabBody"></div>
+  </aside>
+</main>
+
+<input type="file" id="fileImg" accept="image/*" multiple hidden>
+<input type="file" id="fileForeground" accept="image/*" multiple hidden>
+<input type="file" id="fileProj" accept=".json" hidden>
+<input type="file" id="fileFont" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ======================================================================
+   Manga Page Studio — 单文件本地漫画拼页/嵌字工具
+   坐标系统一用毫米(mm)，渲染时整体缩放，所以 DPI 可以随便改。
+   ====================================================================== */
+
+const DEFAULT_FONT = '"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun","Microsoft YaHei",serif';
+const SFX_FONT = '"SimHei","Noto Sans SC","Impact","Arial Black","Microsoft YaHei",sans-serif';
+const KAITI_FONT = '"KaiTi","STKaiti","华文楷体",serif';
+const XINGKAI_FONT = '"STXingkai","华文行楷","KaiTi",cursive';
+const YOUYUAN_FONT = '"YouYuan","幼圆","Microsoft YaHei",sans-serif';
+const LISHU_FONT = '"LiSu","STLiti","华文隶书",serif';
+const SANS_FONT = '"Noto Sans SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
+
+const gfCss = fam => `https://fonts.googleapis.com/css2?family=${encodeURIComponent(fam)}&display=swap`;
+const WEB_FONTS = {
+  'Smiley Sans Oblique': 'https://fontsapi.zeoseven.com/92/main/result.css',
+  'LXGW WenKai': 'https://fontsapi.zeoseven.com/292/main/result.css',
+  'Huiwen-mincho': 'https://fontsapi.zeoseven.com/256/main/result.css',
+  'ZCOOL_KuHei': 'https://fontsapi.zeoseven.com/630/main/result.css',
+  'ZCOOL KuaiLe': gfCss('ZCOOL KuaiLe'),
+  'ZCOOL QingKe HuangYou': gfCss('ZCOOL QingKe HuangYou'),
+  'ZCOOL XiaoWei': gfCss('ZCOOL XiaoWei'),
+  'Ma Shan Zheng': gfCss('Ma Shan Zheng'),
+  'Zhi Mang Xing': gfCss('Zhi Mang Xing'),
+  'Long Cang': gfCss('Long Cang'),
+  'Liu Jian Mao Cao': gfCss('Liu Jian Mao Cao'),
+  'LXGW WenKai TC': gfCss('LXGW WenKai TC'),
+  'Cactus Classical Serif': gfCss('Cactus Classical Serif'),
+  'Chocolate Classical Sans': gfCss('Chocolate Classical Sans'),
+  'Dela Gothic One': gfCss('Dela Gothic One'),
+  'Rampart One': gfCss('Rampart One'),
+  'Reggae One': gfCss('Reggae One'),
+  'RocknRoll One': gfCss('RocknRoll One'),
+  'Potta One': gfCss('Potta One'),
+  'Mochiy Pop One': gfCss('Mochiy Pop One'),
+  'Hachi Maru Pop': gfCss('Hachi Maru Pop'),
+  'Yomogi': gfCss('Yomogi'),
+  'Yuji Syuku': gfCss('Yuji Syuku'),
+  'Yuji Boku': gfCss('Yuji Boku'),
+  'Kaisei Decol': gfCss('Kaisei Decol'),
+  'Shippori Antique': gfCss('Shippori Antique'),
+  'DotGothic16': gfCss('DotGothic16'),
+  'Train One': gfCss('Train One'),
+};
+const webFontLinkCache = new Map();
+function firstFontName(fontStack) {
+  const m = String(fontStack || '').match(/^\s*["']?([^"',]+)["']?/);
+  return m ? m[1].trim() : '';
+}
+function ensureWebFont(fontStack, sampleText = '', silent = false) {
+  const fam = firstFontName(fontStack);
+  const url = fam && WEB_FONTS[fam];
+  if (!url) return Promise.resolve(false);
+  let linkP = webFontLinkCache.get(fam);
+  if (!linkP) {
+    if (!silent) toast('正在加载云端字体：' + fam + '…');
+    linkP = new Promise(resolve => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = url;
+      link.onload = () => resolve(true);
+      link.onerror = () => resolve(false);
+      document.head.appendChild(link);
+      setTimeout(() => resolve(true), 4500);
+    });
+    webFontLinkCache.set(fam, linkP);
+  }
+  const probeTxt = (sampleText || '漫画对白测试！？') + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  return linkP.then(ok => {
+    if (!ok || !document.fonts?.load) return false;
+    return Promise.race([
+      document.fonts.load(`16px "${fam}"`, probeTxt).then(() => true).catch(() => false),
+      new Promise(r => setTimeout(() => r(false), 4500))
+    ]);
+  }).then(loaded => {
+    if (loaded && !silent) render();
+    return loaded;
+  });
+}
+
+const FONT_GROUPS = [
+  { group: '经典对白（本地秒开）', items: [
+    { label: '思源宋体（漫画经典）', value: DEFAULT_FONT },
+    { label: '思源黑体（现代对白）', value: SANS_FONT },
+    { label: '微软雅黑', value: '"Microsoft YaHei","PingFang SC",sans-serif' },
+    { label: '华文中宋（戏剧厚重）', value: '"STZhongsong","华文中宋","Noto Serif SC",serif' },
+    { label: '时代黑体（漫感粗黑）', value: '"era黑体","等距时代黑体 SC","SimHei",sans-serif' },
+    { label: '日漫明朝', value: '"MS Mincho","Yu Mincho","Noto Serif SC",serif' },
+    { label: '日漫哥特', value: '"Yu Gothic","MS Gothic","Noto Sans SC",sans-serif' },
+  ]},
+  { group: '热门漫画 · 云端免费商用', items: [
+    { label: '☁ 得意黑（潮酷窄斜）', value: '"Smiley Sans Oblique","Noto Sans SC",sans-serif' },
+    { label: '☁ 霞鹜文楷（温柔旁白）', value: '"LXGW WenKai","KaiTi","STKaiti",serif' },
+    { label: '☁ 汇文明朝体（复古印刷）', value: '"Huiwen-mincho","Noto Serif SC",serif' },
+    { label: '☁ 站酷小薇体（清秀人文）', value: '"ZCOOL XiaoWei","Noto Serif SC",serif' },
+    { label: '☁ 站酷酷黑体（醒目黑体）', value: '"ZCOOL_KuHei","SimHei",sans-serif' },
+    { label: '☁ 仙人掌古典明朝', value: '"Cactus Classical Serif","Noto Serif SC",serif' },
+    { label: '☁ 巧克力古典黑体', value: '"Chocolate Classical Sans","Noto Sans SC",sans-serif' },
+    { label: '☁ Shippori 日漫混排体', value: '"Shippori Antique","Noto Sans SC",sans-serif' },
+  ]},
+  { group: '可爱 / 搞笑 / Q版吐槽', items: [
+    { label: '☁ 站酷快乐体（Q版萌字）', value: '"ZCOOL KuaiLe","YouYuan","Microsoft YaHei",sans-serif' },
+    { label: '☁ 站酷庆科黄油体（积木呆萌）', value: '"ZCOOL QingKe HuangYou","SimHei",sans-serif' },
+    { label: '☁ Mochiy 软萌胖圆体', value: '"Mochiy Pop One","YouYuan",sans-serif' },
+    { label: '☁ Potta 饱满粗漫字', value: '"Potta One","SimHei",sans-serif' },
+    { label: '☁ Hachi Maru 圆润手写', value: '"Hachi Maru Pop","YouYuan",cursive' },
+    { label: '幼圆（日常 / 吐槽）', value: YOUYUAN_FONT },
+    { label: '方正姚体（窄高漫字）', value: '"FZYaoti","方正姚体","SimHei",sans-serif' },
+  ]},
+  { group: '心声 / 手写 / 文艺旁白', items: [
+    { label: '楷体（心声 / 温柔）', value: KAITI_FONT },
+    { label: '仿宋（旁白 / 古风）', value: '"FangSong","STFangsong","华文仿宋",serif' },
+    { label: '华文行楷（毛笔 / 招式）', value: XINGKAI_FONT },
+    { label: '方正舒体（潇洒手写）', value: '"FZShuTi","方正舒体","STXingkai",cursive' },
+    { label: '☁ Yomogi 少女细手写', value: '"Yomogi","KaiTi",cursive' },
+    { label: '☁ 霞鹜文楷·古风繁', value: '"LXGW WenKai TC","KaiTi",serif' },
+    { label: '☁ Kaisei 装饰复古明朝', value: '"Kaisei Decol","Noto Serif SC",serif' },
+  ]},
+  { group: '毛笔 / 古风 / 招式大字', items: [
+    { label: '☁ 马善政毛笔楷书', value: '"Ma Shan Zheng","STXingkai","KaiTi",cursive' },
+    { label: '☁ 钟齐志莽行书', value: '"Zhi Mang Xing","STXingkai","KaiTi",cursive' },
+    { label: '☁ 龙藏狂草体', value: '"Long Cang","STXingkai","KaiTi",cursive' },
+    { label: '☁ 流江毛草体', value: '"Liu Jian Mao Cao","STXingkai","KaiTi",cursive' },
+    { label: '☁ Yuji 肃穆毛笔', value: '"Yuji Syuku","STXingkai",serif' },
+    { label: '☁ Yuji 奔放毛笔', value: '"Yuji Boku","STXingkai",serif' },
+    { label: '隶书（古风 / 恐怖）', value: LISHU_FONT },
+  ]},
+  { group: '拟声 / 冲击 / 特效字', items: [
+    { label: '☁ Dela 极粗冲击黑', value: '"Dela Gothic One","SimHei","Impact",sans-serif' },
+    { label: '☁ Rampart 立体空心字', value: '"Rampart One","SimHei",sans-serif' },
+    { label: '☁ Reggae 锐角燃系体', value: '"Reggae One","SimHei",sans-serif' },
+    { label: '☁ RocknRoll 摇滚漫黑', value: '"RocknRoll One","SimHei",sans-serif' },
+    { label: '☁ Train 双线镂空体', value: '"Train One","SimHei",sans-serif' },
+    { label: '☁ DotGothic 复古像素体', value: '"DotGothic16","SimHei",monospace' },
+    { label: '粗黑体（喊叫 / 拟声）', value: SFX_FONT },
+  ]},
+];
+const TEXT_PRESETS = {
+  whisper_noborder: {
+    label: '无框柔光心声', dot: 'linear-gradient(135deg,#fff,#b7d4ff)',
+    patch: { font: KAITI_FONT, vertical: true, bold: false, color: '#1b2230', gradOn: false,
+      outlineW: 0.6, outlineColor: '#ffffff', outline2W: 0, shadowOn: false, fxMode: 'none', backdrop: 'glow', backdropPad: 2.0, shape: 'none' }
+  },
+  black_monologue: {
+    label: '黑底心理独白', dot: '#16181e',
+    patch: { font: DEFAULT_FONT, vertical: true, bold: false, color: '#f5f6f8', gradOn: false,
+      outlineW: 0, outline2W: 0, shadowOn: false, fxMode: 'none', backdrop: 'black', backdropPad: 2.2, shape: 'none' }
+  },
+  sfx_bw: {
+    label: '震撼黑白双边', dot: 'linear-gradient(135deg,#111 50%,#fff 50%)',
+    patch: { font: SFX_FONT, vertical: true, bold: true, color: '#111111', gradOn: false,
+      outlineW: 0.8, outlineColor: '#ffffff', outline2W: 0.5, outline2Color: '#111111', shadowOn: false, fxMode: 'shake', fxStrength: 0.28, rot: -7, backdrop: 'none' }
+  },
+  sfx_flame: {
+    label: '燃系烈焰拟声', dot: 'linear-gradient(180deg,#ffe14d,#ff2a1f)',
+    patch: { font: SFX_FONT, vertical: true, bold: true, color: '#ff2b1a', color2: '#ffe14d', gradOn: true, gradAngle: 90,
+      outlineW: 0.7, outlineColor: '#1a0906', outline2W: 0.6, outline2Color: '#ffffff', shadowOn: true, shadowColor: '#140502', shadowDx: 1.1, shadowDy: 1.1, shadowBlur: 0, fxMode: 'zoom', fxStrength: 0.7, rot: -6, backdrop: 'none' }
+  },
+  horror_shake: {
+    label: '惊恐颤抖字', dot: 'linear-gradient(180deg,#8b0000,#140202)',
+    patch: { font: LISHU_FONT, vertical: true, bold: true, color: '#7a0909', color2: '#120303', gradOn: true, gradAngle: 90,
+      outlineW: 0.45, outlineColor: '#f7ecec', outline2W: 0, shadowOn: false, fxMode: 'shake', fxStrength: 0.85, backdrop: 'none' }
+  },
+  cute_pop: {
+    label: 'Q版可爱吐槽', dot: 'linear-gradient(135deg,#ff6fa8,#9c6bff)',
+    patch: { font: YOUYUAN_FONT, vertical: false, bold: true, color: '#ff5296', color2: '#8e5bff', gradOn: true, gradAngle: 0,
+      outlineW: 0.9, outlineColor: '#ffffff', outline2W: 0.45, outline2Color: '#ffc2dc', shadowOn: true, shadowColor: '#7a2c5f', shadowDx: 0.6, shadowDy: 0.7, shadowBlur: 0, fxMode: 'wave', fxStrength: 0.55, backdrop: 'none' }
+  },
+  brush_skill: {
+    label: '古风毛笔招式', dot: 'linear-gradient(135deg,#111,#e6b84c)',
+    patch: { font: XINGKAI_FONT, vertical: true, bold: true, color: '#111111', gradOn: false,
+      outlineW: 0.55, outlineColor: '#f5d27a', outline2W: 0, shadowOn: true, shadowColor: '#b81d18', shadowDx: 0.9, shadowDy: 0.9, shadowBlur: 0, fxMode: 'arc', fxStrength: 0.38, backdrop: 'none' }
+  },
+  neon_glow: {
+    label: '霓虹荧光字', dot: 'linear-gradient(135deg,#2ff5ff,#ff44cc)',
+    patch: { font: SANS_FONT, vertical: false, bold: true, color: '#39f3ff', color2: '#ff49cf', gradOn: true, gradAngle: 0,
+      outlineW: 0.45, outlineColor: '#ffffff', outline2W: 0, shadowOn: true, shadowColor: '#15d8ff', shadowDx: 0, shadowDy: 0, shadowBlur: 1.8, fxMode: 'none', backdrop: 'none' }
+  },
+};
+const $ = (s, el = document) => el.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const uid = () => 'i' + Math.random().toString(36).slice(2, 9);
+
+function hashRand(seed, idx) {
+  let h = 2166136261 ^ (idx * 374761393);
+  const s = String(seed || 'x');
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 10000) / 10000;
+}
+
+function defaultState() {
+  return {
+    page: { w: 182, h: 257, dpi: 300, bg: '#ffffff' },
+    margins: { t: 12, b: 12, l: 12, r: 12 },
+    gutter: 3,
+    border: { w: 0.7, color: '#111111' },
+    rows: [
+      { h: 1.15, cells: [{ w: 1 }] },
+      { h: 1, cells: [{ w: 1 }, { w: 1 }] }
+    ],
+    elements: [],
+    images: [],
+    customFonts: [],
+    exp: { mode: 'dpi', width: 2150, bleed: 0 }
+  };
+}
+
+let S = defaultState();
+const imgCache = new Map();      // id -> HTMLImageElement
+let view = { zoom: 1.4, ox: 0, oy: 0 };
+let sel = null;                  // {kind:'panel',r,c} | {kind:'el',id}
+let tab = 'layout';
+let tool = 'select';
+let history = [], future = [];
+let drag = null;
+let pendingSnap = null;
+
+/* ---------------------------------------------------------------- 基础 */
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 1900);
+}
+// Image and font records are immutable; history stores IDs instead of base64 payloads.
+const assets = new Map();
+const fontAssets = new Map();
+const loadedFonts = new Set();
+let snapLines = [];
+let snapEnabled = true;
+let panImgMode = false;
+const isSnapOn = ev => snapEnabled && !ev?.altKey;
+const snapThr = () => clamp(4.5 / view.zoom, 0.8, 3.2);
+function lockAxis(dx, dy, lock) {
+  if (!lock) return { dx, dy, axis: null };
+  return Math.abs(dx) >= Math.abs(dy) ? { dx, dy: 0, axis: 'x' } : { dx: 0, dy, axis: 'y' };
+}
+function buildSnapTargets(opts = {}) {
+  const { page, margins, gutter } = S;
+  const l = margins.l, r = page.w - margins.r, cw = Math.max(1, r - l);
+  const t = margins.t, b = page.h - margins.b, ch = Math.max(1, b - t);
+  const xs = [
+    { pos: 0, kind: 'align', label: '页面' },
+    { pos: page.w, kind: 'align', label: '页面' },
+    { pos: l, kind: 'ratio', label: '边距' },
+    { pos: r, kind: 'ratio', label: '边距' },
+  ];
+  const ys = [
+    { pos: 0, kind: 'align', label: '页面' },
+    { pos: page.h, kind: 'align', label: '页面' },
+    { pos: t, kind: 'ratio', label: '边距' },
+    { pos: b, kind: 'ratio', label: '边距' },
+  ];
+  for (const [k, label] of [[0.25, '1/4'], [1 / 3, '1/3'], [0.5, '50%'], [2 / 3, '2/3'], [0.75, '3/4']]) {
+    xs.push({ pos: l + cw * k, kind: 'ratio', label });
+    ys.push({ pos: t + ch * k, kind: 'ratio', label });
+  }
+  if (S.freeFrames && !opts.noFrames) {
+    for (const f of computePanels()) {
+      if (f.c === opts.skipFrameIdx) continue;
+      xs.push({ pos: f.x, kind: 'align', label: '对齐' }, { pos: f.x + f.w / 2, kind: 'align', label: '中线' }, { pos: f.x + f.w, kind: 'align', label: '对齐' });
+      ys.push({ pos: f.y, kind: 'align', label: '对齐' }, { pos: f.y + f.h / 2, kind: 'align', label: '中线' }, { pos: f.y + f.h, kind: 'align', label: '对齐' });
+      if (gutter > 0) {
+        xs.push({ pos: f.x - gutter, kind: 'align', label: '间距' }, { pos: f.x + f.w + gutter, kind: 'align', label: '间距' });
+        ys.push({ pos: f.y - gutter, kind: 'align', label: '间距' }, { pos: f.y + f.h + gutter, kind: 'align', label: '间距' });
+      }
+    }
+  }
+  if (!opts.noElements) {
+    for (const e of S.elements) {
+      if (e.id === opts.skipElId) continue;
+      xs.push({ pos: e.x, kind: 'align', label: '对齐' }, { pos: e.x + e.w / 2, kind: 'align', label: '中线' }, { pos: e.x + e.w, kind: 'align', label: '对齐' });
+      ys.push({ pos: e.y, kind: 'align', label: '对齐' }, { pos: e.y + e.h / 2, kind: 'align', label: '中线' }, { pos: e.y + e.h, kind: 'align', label: '对齐' });
+    }
+  }
+  if (opts.extraX) xs.push(...opts.extraX);
+  if (opts.extraY) ys.push(...opts.extraY);
+  return { xs, ys };
+}
+function snapValue(val, targets, thr) {
+  let best = null, bd = thr;
+  for (const t of targets) {
+    const d = Math.abs(t.pos - val);
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best ? { val: best.pos, delta: best.pos - val, line: best } : { val, delta: 0, line: null };
+}
+function snapSpan(start, size, targets, thr) {
+  let best = null, bestDelta = 0, bd = thr;
+  for (const off of [0, size / 2, size]) {
+    const val = start + off;
+    for (const t of targets) {
+      const d = Math.abs(t.pos - val);
+      if (d < bd) { bd = d; bestDelta = t.pos - val; best = t; }
+    }
+  }
+  return { delta: bestDelta, line: best };
+}
+
+async function registerFontFace(rec) {
+  if (!rec || !rec.family || !rec.url || loadedFonts.has(rec.id)) return;
+  try {
+    const face = new FontFace(rec.family, `url(${rec.url})`);
+    await face.load();
+    document.fonts.add(face);
+    loadedFonts.add(rec.id);
+  } catch (err) {
+    console.warn('font load failed', rec.name, err);
+  }
+}
+
+function importFontFiles(files) {
+  const list = Array.from(files || []).filter(f => /\.(ttf|otf|woff2?)$/i.test(f.name));
+  if (!list.length) return;
+  const project = S;
+  const added = [];
+  let left = list.length;
+  const finish = async () => {
+    const fonts = added.filter(Boolean);
+    if (S !== project || !fonts.length) return;
+    const before = dump();
+    S.customFonts = S.customFonts || [];
+    S.customFonts.push(...fonts);
+    await Promise.all(fonts.map(registerFontFace));
+    const el = getSelEl();
+    if (el && el.type !== 'fx') el.font = `"${fonts[0].family}",${DEFAULT_FONT}`;
+    pushSnap(before);
+    refreshAll();
+    toast('已导入 ' + fonts.length + ' 款本地字体');
+  };
+  list.forEach((file, idx) => {
+    const rd = new FileReader();
+    rd.onerror = () => { if (--left === 0) finish(); };
+    rd.onload = () => {
+      const id = uid();
+      const family = 'UserFont_' + id;
+      const name = file.name.replace(/\.[^.]+$/, '');
+      added[idx] = { id, name, family, url: rd.result };
+      if (--left === 0) finish();
+    };
+    rd.readAsDataURL(file);
+  });
+}
+
+function dump() {
+  const images = S.images.map(img => { if (!assets.has(img.id)) assets.set(img.id,img); return img.id; });
+  const customFonts = (S.customFonts || []).map(f => { if (!fontAssets.has(f.id)) fontAssets.set(f.id, f); return f.id; });
+  return JSON.stringify({...S, images, customFonts});
+}
+function restoreSnap(snap) {
+  const state = JSON.parse(snap);
+  state.images = state.images.map(id => assets.get(id)).filter(Boolean);
+  state.customFonts = (state.customFonts || []).map(id => fontAssets.get(id)).filter(Boolean);
+  S = state;
+  hoverEdge = null; snapLines = [];
+  cancelMask();
+}
+
+function pushSnap(snap) {
+  if (snap == null || snap === dump()) return;
+  history.push(snap);
+  if (history.length > 60) history.shift();
+  future.length = 0;
+}
+function undo() {
+  if (!history.length) return;
+  future.push(dump());
+  restoreSnap(history.pop());
+  sel = null; refreshAll();
+}
+function redo() {
+  if (!future.length) return;
+  history.push(dump());
+  restoreSnap(future.pop());
+  sel = null; refreshAll();
+}
+
+/* ------------------------------------------------------------ 版式计算 */
+function computePanels() {
+  if (S.freeFrames) return S.freeFrames.map((cell,i)=>frameBox(cell,-1,i));
+  const { page, margins, gutter, rows } = S;
+  const cw = Math.max(1, page.w - margins.l - margins.r);
+  const ch = Math.max(1, page.h - margins.t - margins.b);
+  const nR = rows.length;
+  const sumH = rows.reduce((a, r) => a + (r.h || 1), 0) || 1;
+  const gapY = Math.min(gutter, ch / Math.max(1,nR) * .85);
+  const availH = ch - gapY * Math.max(0, nR - 1);
+  const out = [];
+  let y = margins.t;
+  rows.forEach((row, ri) => {
+    const rh = availH * (row.h || 1) / sumH;
+    const nC = row.cells.length;
+    const sumC = row.cells.reduce((a, c) => a + (c.w || 1), 0) || 1;
+    const gapX = Math.min(gutter, cw / Math.max(1,nC) * .85);
+    const availW = cw - gapX * Math.max(0, nC - 1);
+    let x = margins.l;
+    row.cells.forEach((cell, ci) => {
+      const rw = availW * (cell.w || 1) / sumC;
+      out.push({ r: ri, c: ci, x, y, w: rw, h: rh, cell, row });
+      x += rw + gapX;
+    });
+    y += rh + gapY;
+  });
+  return out;
+}
+function panelAt(r, c) {
+  if (r < 0) { const cell=(r===-2 ? S.foregrounds : S.freeFrames)?.[c]; return cell ? frameBox(cell,r,c) : null; }
+  if (!S.rows[r] || !S.rows[r].cells[c]) return null;
+  return computePanels().find(p => p.r === r && p.c === c) || null;
+}
+/* --------------------------------------------------------------- 自由分镜 */
+const rectPoints = (x,y,w,h) => [{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+function frameBox(cell, r, c) {
+  const points = cell.points;
+  const xs = points.map(p=>p.x), ys = points.map(p=>p.y);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { r,c,cell,points,x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y, foreground:r === -2 };
+}
+const selectedPanel = () => sel?.kind === 'panel' ? panelAt(sel.r,sel.c) : null;
+const foregrounds = () => (S.foregrounds || []).map((c,i)=>frameBox(c,-2,i));
+const panelOrder = () => S.freeFrames ? S.freeFrames.map((c,i)=>frameBox(c,-1,i)) : S.rows.flatMap((r,i)=>[...r.cells].reverse().map((cell,j)=>({cell,r:i,c:r.cells.length-j-1})));
+function selectPanel(p) { sel = {kind:'panel',r:p.r,c:p.c}; showTab('element'); }
+function polygonPath(points, closed = true) {
+  const path = new Path2D();
+  if (!points.length) return path;
+  path.moveTo(points[0].x, points[0].y);
+  for (const p of points.slice(1)) path.lineTo(p.x,p.y);
+  if (closed) path.closePath();
+  return path;
+}
+function framePath(p) { return polygonPath(p.points || rectPoints(p.x,p.y,p.w,p.h)); }
+function validPolygon(points) {
+  if (points.length < 3) return false;
+  const cross = (a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const on = (a,b,p)=>Math.abs(cross(a,b,p))<1e-7 && p.x>=Math.min(a.x,b.x)-1e-7 && p.x<=Math.max(a.x,b.x)+1e-7 && p.y>=Math.min(a.y,b.y)-1e-7 && p.y<=Math.max(a.y,b.y)+1e-7;
+  const intersects = (a,b,c,d)=> (cross(a,b,c)*cross(a,b,d)<0 && cross(c,d,a)*cross(c,d,b)<0) || on(a,b,c) || on(a,b,d) || on(c,d,a) || on(c,d,b);
+  let area=0;
+  for (let i=0,n=points.length;i<n;i++) {
+    const a=points[i], b=points[(i+1)%n];
+    if (Math.hypot(a.x-b.x,a.y-b.y)<.3) return false;
+    area+=a.x*b.y-a.y*b.x;
+    for (let j=i+2;j<n;j++) {
+      if (i===0 && j===n-1) continue;
+      if (intersects(a,b,points[j],points[(j+1)%n])) return false;
+    }
+  }
+  return Math.abs(area)>4;
+}
+const FREE_PRESETS = {
+  diagonal: ['斜切对峙', [[[4,5],[96,5],[96,48],[4,62]],[[4,67],[96,53],[96,95],[4,95]]]],
+  split: ['高格跨行', [[[56,5],[96,5],[96,95],[56,95]],[[4,5],[52,5],[52,46],[4,46]],[[4,50],[52,50],[52,95],[4,95]]]],
+  cascade: ['错落追逐', [[[27,4],[96,4],[96,34],[20,44]],[[9,49],[88,38],[84,67],[4,76]],[[26,79],[96,68],[96,96],[20,96]]]],
+  impact: ['大格＋插格', [[[4,6],[96,6],[96,88],[4,96]],[[61,10],[92,10],[92,32],[61,32]],[[6,66],[43,66],[43,93],[6,93]]]],
+  widescreen: ['横幅＋窄格', [[[0,5],[100,5],[100,47],[0,47]],[[73,51],[96,51],[96,95],[73,95]],[[37,51],[69,51],[69,95],[37,95]],[[4,51],[33,51],[33,95],[4,95]]]],
+  shard: ['三角切格', [[[4,5],[94,5],[4,63]],[[10,65],[96,9],[96,65]],[[4,69],[96,69],[91,95],[4,95]]]],
+};
+function convertFrames() {
+  if (S.freeFrames) return;
+  const active = selectedPanel()?.cell;
+  S.freeFrames = computePanels().map(p=>({ ...p.cell, points:rectPoints(p.x,p.y,p.w,p.h) }));
+  if (active && sel.r >= 0) {
+    const i = S.rows.slice(0,sel.r).reduce((n,row)=>n+row.cells.length,0)+sel.c;
+    sel = {kind:'panel',r:-1,c:i};
+  }
+}
+function applyFreePreset(key) {
+  if (!FREE_PRESETS[key]) return;
+  const snap = dump(), pictures = panelOrder().map(p=>p.cell).filter(c=>c.imgId);
+  const {w,h}=S.page;
+  S.freeFrames = FREE_PRESETS[key][1].map((shape,i)=>({ ...(pictures[i]||{}),
+    points:shape.map(([x,y])=>({x:x*w/100,y:y*h/100})) }));
+  fillEmptyPanels(); sel=null; cancelMask(); pushSnap(snap); refreshAll();
+}
+function freeGallery() {
+  return `<h3 class="sec">自由分镜</h3><div class="row wrap">
+    ${!S.freeFrames ? '<button data-act="convertFrames">转为自由分镜</button>' : ''}
+    <button data-act="startRect" title="在画布拖出矩形，Shift 锁定正方形 (F)">＋ 矩形</button>
+    <button data-act="startPoly" title="逐点画多边形，点回起点或 Enter 完成 (G)">＋ 多边形</button></div>
+    <div class="preset-grid">${Object.entries(FREE_PRESETS).map(([key,[label,shapes]])=>`<button data-act="freePreset" data-v="${key}" title="${label}">
+      <svg aria-hidden="true" viewBox="0 0 100 100">${shapes.map(shape=>`<polygon points="${shape.map(pt=>pt.join(',')).join(' ')}"/>`).join('')}</svg><span>${label}</span></button>`).join('')}</div>`;
+}
+function addFreeFrame(points, snap = dump()) {
+  if (!validPolygon(points)) { toast('需要至少三个不交叉的顶点'); return; }
+  convertFrames();
+  const cell = { points };
+  S.freeFrames.push(cell);
+  fillEmptyPanels();
+  polygonDraft=[]; polygonHover=null;
+  setTool('frame'); selectPanel(frameBox(cell,-1,S.freeFrames.length-1));
+  pushSnap(snap); refreshAll();
+}
+let polygonDraft = [], polygonHover = null;
+function frameGesture(p,event,snap) {
+  if (tool === 'poly') {
+    const first=polygonDraft[0];
+    if (first && Math.hypot(first.x-p.x,first.y-p.y)<9/view.zoom) {
+      if (polygonDraft.length>=3) addFreeFrame(polygonDraft);
+      return;
+    }
+    if (polygonDraft.length<32) polygonDraft.push(p);
+    render(); return;
+  }
+  const active=selectedPanel();
+  if (active?.r === -1) {
+    const index=active.points.findIndex(q=>Math.hypot(p.x-q.x,p.y-q.y)<9/view.zoom);
+    if (index>=0) { drag={kind:'frameVertex',cell:active.cell,frameIdx:active.c,index,orig:{...active.points[index]},start:p,snap}; return; }
+  }
+  if (!event.altKey) {
+    const edge = hitPanelEdge(p);
+    if (edge) { startEdgeDrag(edge, p, snap); return; }
+  }
+  const q=hitPanel(p,false);
+  if (q && !event.altKey) {
+    convertFrames();
+    const index = q.r<0 ? q.c : S.rows.slice(0,q.r).reduce((n,row)=>n+row.cells.length,0)+q.c;
+    const frame=panelAt(-1,index);
+    if (frame) { selectPanel(frame); startFrameMove(frame,p,snap); render(); }
+    return;
+  }
+  drag={kind:'frameRect',start:p,end:p,snap};
+}
+function startFrameMove(p,start,snap) {
+  const xs = p.points.map(q => q.x), ys = p.points.map(q => q.y);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  drag={kind:'frameMove',start,cell:p.cell,frameIdx:p.r === -1 ? p.c : -1,box:{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y},points:p.points.map(q=>({...q})),snap};
+}
+function frameMove(p,event) {
+  snapLines = [];
+  if (drag.kind==='frameMove') {
+    let dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+    let axis = null;
+    if (event.shiftKey) { const lk = lockAxis(dx, dy, true); dx = lk.dx; dy = lk.dy; axis = lk.axis; }
+    if (isSnapOn(event) && drag.frameIdx >= 0) {
+      const thr = snapThr();
+      const T = buildSnapTargets({ skipFrameIdx: drag.frameIdx, noElements: true });
+      if (axis !== 'y') {
+        const sx = snapSpan(drag.box.x + dx, drag.box.w, T.xs, thr);
+        if (sx.line) { dx += sx.delta; snapLines.push({ axis: 'x', ...sx.line }); }
+      }
+      if (axis !== 'x') {
+        const sy = snapSpan(drag.box.y + dy, drag.box.h, T.ys, thr);
+        if (sy.line) { dy += sy.delta; snapLines.push({ axis: 'y', ...sy.line }); }
+      }
+    }
+    drag.cell.points=drag.points.map(q=>({x:q.x+dx,y:q.y+dy}));
+  } else if (drag.kind==='frameVertex') {
+    let dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+    let axis = null;
+    if (event.shiftKey) { const lk = lockAxis(dx, dy, true); dx = lk.dx; dy = lk.dy; axis = lk.axis; }
+    let qx = drag.orig.x + dx, qy = drag.orig.y + dy;
+    if (isSnapOn(event)) {
+      const thr = snapThr();
+      const extraX = [], extraY = [];
+      drag.cell.points.forEach((v, i) => {
+        if (i !== drag.index) {
+          extraX.push({ pos: v.x, kind: 'align', label: '直角' });
+          extraY.push({ pos: v.y, kind: 'align', label: '直角' });
+        }
+      });
+      const T = buildSnapTargets({ skipFrameIdx: drag.frameIdx, noElements: true, extraX, extraY });
+      if (axis !== 'y') {
+        const sx = snapValue(qx, T.xs, thr);
+        if (sx.line) { qx = sx.val; snapLines.push({ axis: 'x', ...sx.line }); }
+      }
+      if (axis !== 'x') {
+        const sy = snapValue(qy, T.ys, thr);
+        if (sy.line) { qy = sy.val; snapLines.push({ axis: 'y', ...sy.line }); }
+      }
+    }
+    const next=drag.cell.points.map((q,i)=>i===drag.index?{x:qx,y:qy}:q);
+    if (validPolygon(next)) drag.cell.points=next;
+  } else if (drag.kind==='frameRect') {
+    const a=drag.start;
+    const size=Math.max(Math.abs(p.x-a.x),Math.abs(p.y-a.y));
+    drag.end=event.shiftKey?{x:a.x+Math.sign(p.x-a.x)*size,y:a.y+Math.sign(p.y-a.y)*size}:p;
+  }
+  scheduleRender();
+}
+function drawFrameDraft(ctx) {
+  ctx.save();ctx.strokeStyle='#a3fff2';ctx.fillStyle='#36e3cb22';ctx.lineWidth=1.5/view.zoom;
+  ctx.setLineDash([4/view.zoom,3/view.zoom]);
+  if (drag?.kind === 'frameRect') {
+    const {start:a,end:b}=drag;ctx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);
+  }
+  if (tool==='poly' && polygonDraft.length) {
+    ctx.stroke(polygonPath(polygonHover?[...polygonDraft,polygonHover]:polygonDraft,false));
+    ctx.setLineDash([]);ctx.fillStyle='#a3fff2';
+    for (const p of polygonDraft) { ctx.beginPath();ctx.arc(p.x,p.y,3.6/view.zoom,0,Math.PI*2);ctx.fill(); }
+  }
+  ctx.restore();
+}
+function addForeground(imgId, source, mask) {
+  const snap=dump(), im=imgCache.get(imgId);
+  if (!im?.naturalWidth) return;
+  const b=source && imageBox(source);
+  const k=Math.min(S.page.w*.64/im.naturalWidth,S.page.h*.66/im.naturalHeight);
+  const w=b?.w || im.naturalWidth*k, h=b?.h || im.naturalHeight*k;
+  const cx=b?.x ?? S.page.w*.5, cy=b?.y ?? S.page.h*.5;
+  const points=rectPoints(cx-w/2,cy-h/2,w,h);
+  const cell={points,imgId,fit:'contain',flipX:b?.dir===-1, ...(mask ? {mask:structuredClone(mask)} : {})};
+  (S.foregrounds ||= []).push(cell);
+  cancelMask(); setTool('select');selectPanel(frameBox(cell,-2,S.foregrounds.length-1));pushSnap(snap);refreshAll();
+}
+function orderOrRemove(action) {
+  const p=selectedPanel();
+  const list=p?.r===-2 ? S.foregrounds : p?.r===-1 ? S.freeFrames : null;
+  if (!list) return;
+  const snap=dump();
+  const index=p.c;
+  const next=index+(action==='raise' ? 1 : -1);
+  if (action==='remove') { list.splice(index,1);sel=null; }
+  else if (next>=0 && next<list.length) { [list[index],list[next]]=[list[next],list[index]];sel.c=next; }
+  pushSnap(snap);refreshAll();
+}
+
+/* ----------------------------------------------------- 分镜分辨率与拖边 */
+const COMMON_RATIOS = [
+  [1,1],[4,3],[3,4],[3,2],[2,3],[16,9],[9,16],[21,9],[9,21],[5,4],[4,5],[5,7],[7,5],[2,1],[1,2]
+];
+function gcd(a, b) {
+  a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b));
+  while (b) { const t = a % b; a = b; b = t; }
+  return a || 1;
+}
+function simplifyRatio(pxW, pxH) {
+  const w = Math.max(1, Math.round(pxW)), h = Math.max(1, Math.round(pxH));
+  const g = gcd(w, h);
+  const exact = [w / g, h / g];
+  const target = w / h;
+  let approx = exact, bestErr = Infinity;
+  for (const [rw, rh] of COMMON_RATIOS) {
+    const err = Math.abs(rw / rh - target) / target;
+    if (err < 0.018 && err < bestErr) { bestErr = err; approx = [rw, rh]; }
+  }
+  if (bestErr === Infinity) {
+    for (let d = 1; d <= 20; d++) {
+      const n = Math.max(1, Math.round(target * d));
+      const err = Math.abs(n / d - target) / target;
+      if (err < 0.015) { const gg = gcd(n, d); approx = [n / gg, d / gg]; break; }
+    }
+  }
+  const label = (exact[0] <= 32 && exact[1] <= 32)
+    ? `${exact[0]}:${exact[1]}`
+    : (approx[0] === exact[0] && approx[1] === exact[1] ? `${exact[0]}:${exact[1]}` : `≈ ${approx[0]}:${approx[1]}`);
+  return { exact, approx, label };
+}
+function panelPixelInfo(p) {
+  const { pxPerMm } = exportInfo();
+  const pxW = Math.max(1, Math.round(p.w * pxPerMm));
+  const pxH = Math.max(1, Math.round(p.h * pxPerMm));
+  return {
+    pxW, pxH, pxPerMm,
+    ratio: simplifyRatio(pxW, pxH),
+    aiW: Math.max(64, Math.round(pxW / 64) * 64),
+    aiH: Math.max(64, Math.round(pxH / 64) * 64)
+  };
+}
+function scaleFreeFrameToSize(p, targetW, targetH) {
+  if (!p || p.r !== -1) return false;
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  const sx = targetW / Math.max(0.1, p.w), sy = targetH / Math.max(0.1, p.h);
+  let next = p.points.map(q => ({ x: cx + (q.x - cx) * sx, y: cy + (q.y - cy) * sy }));
+  const xs = next.map(q => q.x), ys = next.map(q => q.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  let dx = 0, dy = 0;
+  if (targetW <= S.page.w) {
+    if (minX < 0) dx = -minX;
+    else if (maxX > S.page.w) dx = S.page.w - maxX;
+  }
+  if (targetH <= S.page.h) {
+    if (minY < 0) dy = -minY;
+    else if (maxY > S.page.h) dy = S.page.h - maxY;
+  }
+  if (dx || dy) next = next.map(q => ({ x: q.x + dx, y: q.y + dy }));
+  if (!validPolygon(next)) return false;
+  p.cell.points = next;
+  return true;
+}
+function setPanelResolution(targetPxW, targetPxH) {
+  let p = selectedPanel();
+  if (!p || p.foreground) return;
+  const pw = Math.round(targetPxW), ph = Math.round(targetPxH);
+  if (!(pw >= 32 && ph >= 32)) { toast('像素宽高至少 32 px'); return; }
+  const { pxPerMm } = exportInfo();
+  const targetW = pw / pxPerMm, targetH = ph / pxPerMm;
+  const snap = dump();
+  if (p.r >= 0) { convertFrames(); p = selectedPanel(); }
+  if (!scaleFreeFrameToSize(p, targetW, targetH)) { restoreSnap(snap); toast('无法缩放到该尺寸'); return; }
+  pushSnap(snap); refreshAll();
+  toast(`已设为 ${pw} × ${ph} px`);
+}
+function setPanelAspectRatio(rw, rh, opts = {}) {
+  let p = selectedPanel();
+  if (!p || p.foreground) return;
+  if (!(rw > 0 && rh > 0)) { toast('比例数值需大于 0'); return; }
+  const targetRatio = rw / rh;
+  const snap = opts.keepSnap ? null : dump();
+  let handled = false;
+  if (p.r >= 0) {
+    const { page, margins, gutter, rows } = S;
+    const cw = Math.max(1, page.w - margins.l - margins.r);
+    const ch = Math.max(1, page.h - margins.t - margins.b);
+    const nR = rows.length;
+    const sumH = rows.reduce((a, r) => a + (r.h || 1), 0) || 1;
+    const gapY = Math.min(gutter, ch / Math.max(1, nR) * .85);
+    const availH = ch - gapY * Math.max(0, nR - 1);
+    const row = rows[p.r];
+    const nC = row.cells.length;
+    const sumC = row.cells.reduce((a, c) => a + (c.w || 1), 0) || 1;
+    const gapX = Math.min(gutter, cw / Math.max(1, nC) * .85);
+    const availW = cw - gapX * Math.max(0, nC - 1);
+    const otherH = sumH - (row.h || 1);
+    const otherC = sumC - (p.cell.w || 1);
+    if (nC === 1) {
+      if (nR > 1 && otherH > 0) {
+        const desiredH = availW / targetRatio;
+        if (desiredH >= 8 && desiredH <= availH * 0.92) {
+          row.h = otherH * desiredH / (availH - desiredH);
+          handled = true;
+        }
+      }
+    } else if (otherC > 0) {
+      const rh0 = availH * (row.h || 1) / sumH;
+      const desiredW = rh0 * targetRatio;
+      if (desiredW >= 10 && desiredW <= availW * 0.88) {
+        p.cell.w = otherC * desiredW / (availW - desiredW);
+        handled = true;
+      } else if (nR > 1 && otherH > 0) {
+        const cwClamped = clamp(desiredW, availW * 0.22, availW * 0.78);
+        const desiredH = cwClamped / targetRatio;
+        if (desiredH >= 8 && desiredH <= availH * 0.88) {
+          p.cell.w = otherC * cwClamped / (availW - cwClamped);
+          row.h = otherH * desiredH / (availH - desiredH);
+          handled = true;
+        }
+      }
+    }
+    if (!handled) { convertFrames(); p = selectedPanel(); }
+  }
+  if (!handled && p && p.r === -1) {
+    let newW = p.w, newH = newW / targetRatio;
+    if (newH > S.page.h * 0.92) { newH = Math.min(p.h, S.page.h * 0.92); newW = newH * targetRatio; }
+    if (newW > S.page.w * 0.96) { newW = S.page.w * 0.96; newH = newW / targetRatio; }
+    if (!scaleFreeFrameToSize(p, Math.max(8, newW), Math.max(8, newH))) {
+      if (snap) restoreSnap(snap);
+      toast('无法调整到该比例'); return;
+    }
+  }
+  if (!opts.keepSnap) {
+    pushSnap(snap); refreshAll();
+    const info = panelPixelInfo(selectedPanel());
+    toast(`已调整比例为 ${rw}:${rh}（${info.pxW}×${info.pxH} px）`);
+  }
+}
+
+let hoverEdge = null;
+function distToSeg(p, a, b) {
+  const vx = b.x - a.x, vy = b.y - a.y;
+  const len2 = vx * vx + vy * vy;
+  const t = len2 > 1e-9 ? clamp(((p.x - a.x) * vx + (p.y - a.y) * vy) / len2, 0, 1) : 0;
+  const qx = a.x + t * vx, qy = a.y + t * vy;
+  return { dist: Math.hypot(p.x - qx, p.y - qy), t };
+}
+function edgeCursor(dx, dy) {
+  const ang = ((Math.atan2(dy, dx) * 180 / Math.PI) % 180 + 180) % 180;
+  if (ang < 22.5 || ang >= 157.5) return 'ns-resize';
+  if (ang >= 67.5 && ang < 112.5) return 'ew-resize';
+  return ang < 90 ? 'nwse-resize' : 'nesw-resize';
+}
+function hitPanelEdge(p) {
+  const thr = 7 / view.zoom;
+  if (S.freeFrames) {
+    const frames = computePanels();
+    const order = [];
+    if (sel?.kind === 'panel' && sel.r === -1 && frames[sel.c]) order.push(frames[sel.c]);
+    for (let i = frames.length - 1; i >= 0; i--) {
+      if (!order.includes(frames[i])) order.push(frames[i]);
+    }
+    for (const f of order) {
+      const pts = f.points;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        if (Math.hypot(p.x - a.x, p.y - a.y) < 9 / view.zoom || Math.hypot(p.x - b.x, p.y - b.y) < 9 / view.zoom) continue;
+        if (distToSeg(p, a, b).dist < thr) {
+          const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+          return { kind: 'freeEdge', frameIdx: f.c, cell: f.cell, i0: i, i1: (i + 1) % pts.length, a, b, nx: -dy / len, ny: dx / len, cursor: edgeCursor(dx, dy) };
+        }
+      }
+    }
+    return null;
+  }
+  const panels = computePanels();
+  const { page, margins, gutter, rows } = S;
+  const cw = Math.max(1, page.w - margins.l - margins.r);
+  const ch = Math.max(1, page.h - margins.t - margins.b);
+  const gapY = Math.min(gutter, ch / Math.max(1, rows.length) * .85);
+  const rowGapTol = Math.max(thr, gapY * 0.55 + 2 / view.zoom);
+  for (let ri = 0; ri < rows.length - 1; ri++) {
+    const r0 = panels.find(q => q.r === ri);
+    const r1 = panels.find(q => q.r === ri + 1);
+    if (!r0 || !r1) continue;
+    const yMid = (r0.y + r0.h + r1.y) / 2;
+    if (p.x >= margins.l - 2 && p.x <= page.w - margins.r + 2 && Math.abs(p.y - yMid) <= rowGapTol) {
+      return { kind: 'gridRow', ri, a: { x: margins.l, y: yMid }, b: { x: page.w - margins.r, y: yMid }, cursor: 'ns-resize' };
+    }
+  }
+  for (let ri = 0; ri < rows.length; ri++) {
+    const rowPanels = panels.filter(q => q.r === ri);
+    const nC = rowPanels.length;
+    if (nC < 2) continue;
+    const gapX = Math.min(gutter, cw / nC * .85);
+    const colGapTol = Math.max(thr, gapX * 0.55 + 2 / view.zoom);
+    for (let ci = 0; ci < nC - 1; ci++) {
+      const c0 = rowPanels[ci], c1 = rowPanels[ci + 1];
+      const xMid = (c0.x + c0.w + c1.x) / 2;
+      if (p.y >= c0.y - 2 && p.y <= c0.y + c0.h + 2 && Math.abs(p.x - xMid) <= colGapTol) {
+        return { kind: 'gridCol', ri, ci, a: { x: xMid, y: c0.y }, b: { x: xMid, y: c0.y + c0.h }, cursor: 'ew-resize' };
+      }
+    }
+  }
+  const x0 = margins.l, x1 = page.w - margins.r, y0 = margins.t, y1 = page.h - margins.b;
+  if (p.x >= x0 - 2 && p.x <= x1 + 2 && Math.abs(p.y - y0) <= thr) return { kind: 'gridMargin', side: 't', a: { x: x0, y: y0 }, b: { x: x1, y: y0 }, cursor: 'ns-resize' };
+  if (p.x >= x0 - 2 && p.x <= x1 + 2 && Math.abs(p.y - y1) <= thr) return { kind: 'gridMargin', side: 'b', a: { x: x0, y: y1 }, b: { x: x1, y: y1 }, cursor: 'ns-resize' };
+  if (p.y >= y0 - 2 && p.y <= y1 + 2 && Math.abs(p.x - x0) <= thr) return { kind: 'gridMargin', side: 'l', a: { x: x0, y: y0 }, b: { x: x0, y: y1 }, cursor: 'ew-resize' };
+  if (p.y >= y0 - 2 && p.y <= y1 + 2 && Math.abs(p.x - x1) <= thr) return { kind: 'gridMargin', side: 'r', a: { x: x1, y: y0 }, b: { x: x1, y: y1 }, cursor: 'ew-resize' };
+  return null;
+}
+function startEdgeDrag(edge, p, snap) {
+  hoverEdge = edge;
+  if (edge.kind === 'freeEdge') {
+    const pts = edge.cell.points.map(q => ({ ...q }));
+    drag = { kind: 'edge', edgeKind: 'freeEdge', frameIdx: edge.frameIdx, cell: edge.cell, i0: edge.i0, i1: edge.i1,
+      nx: edge.nx, ny: edge.ny, a: edge.a, b: edge.b, pA: pts[edge.i0], pB: pts[edge.i1], points: pts, start: p, snap };
+    sel = { kind: 'panel', r: -1, c: edge.frameIdx };
+  } else if (edge.kind === 'gridRow') {
+    const panels = computePanels();
+    const pA = panels.find(q => q.r === edge.ri), pB = panels.find(q => q.r === edge.ri + 1);
+    const rowA = S.rows[edge.ri], rowB = S.rows[edge.ri + 1];
+    drag = { kind: 'edge', edgeKind: 'gridRow', ri: edge.ri, rowA, rowB,
+      sumWeight: (rowA.h || 1) + (rowB.h || 1), hA: pA.h, hB: pB.h, sumPx: pA.h + pB.h, origMid: (pA.y + pA.h + pB.y) / 2, startY: p.y, snap };
+    sel = { kind: 'panel', r: edge.ri, c: 0 };
+  } else if (edge.kind === 'gridCol') {
+    const panels = computePanels().filter(q => q.r === edge.ri);
+    const pA = panels[edge.ci], pB = panels[edge.ci + 1];
+    const row = S.rows[edge.ri], cellA = row.cells[edge.ci], cellB = row.cells[edge.ci + 1];
+    drag = { kind: 'edge', edgeKind: 'gridCol', ri: edge.ri, ci: edge.ci, cellA, cellB,
+      sumWeight: (cellA.w || 1) + (cellB.w || 1), wA: pA.w, wB: pB.w, sumPx: pA.w + pB.w, origMid: (pA.x + pA.w + pB.x) / 2, startX: p.x, snap };
+    sel = { kind: 'panel', r: edge.ri, c: edge.ci };
+  } else if (edge.kind === 'gridMargin') {
+    drag = { kind: 'edge', edgeKind: 'gridMargin', side: edge.side, orig: S.margins[edge.side], start: p, snap };
+  }
+  showTab('element'); render();
+}
+function edgeMove(p, event) {
+  snapLines = [];
+  if (drag.edgeKind === 'freeEdge') {
+    const rawDx = p.x - drag.start.x, rawDy = p.y - drag.start.y;
+    let dx, dy, axis = null;
+    if (event.shiftKey) {
+      const lk = lockAxis(rawDx, rawDy, true);
+      dx = lk.dx; dy = lk.dy; axis = lk.axis;
+    } else {
+      const proj = rawDx * drag.nx + rawDy * drag.ny;
+      dx = drag.nx * proj; dy = drag.ny * proj;
+    }
+    if (isSnapOn(event)) {
+      const thr = snapThr();
+      const T = buildSnapTargets({ skipFrameIdx: drag.frameIdx, noElements: true });
+      const isHoriz = Math.abs(drag.b.y - drag.a.y) < 0.6;
+      const isVert = Math.abs(drag.b.x - drag.a.x) < 0.6;
+      if (axis === 'y' || (!axis && isHoriz)) {
+        const cy = (drag.pA.y + drag.pB.y) / 2 + dy;
+        const sy = snapValue(cy, T.ys, thr);
+        if (sy.line) { dy += sy.delta; snapLines.push({ axis: 'y', ...sy.line }); }
+      }
+      if (axis === 'x' || (!axis && isVert)) {
+        const cx = (drag.pA.x + drag.pB.x) / 2 + dx;
+        const sx = snapValue(cx, T.xs, thr);
+        if (sx.line) { dx += sx.delta; snapLines.push({ axis: 'x', ...sx.line }); }
+      }
+    }
+    const next = drag.points.map((q, i) => (i === drag.i0 || i === drag.i1) ? { x: q.x + dx, y: q.y + dy } : q);
+    if (validPolygon(next)) drag.cell.points = next;
+  } else if (drag.edgeKind === 'gridRow') {
+    let dy = clamp(p.y - drag.startY, -(drag.hA - 8), drag.hB - 8);
+    if (isSnapOn(event)) {
+      const T = buildSnapTargets({ noFrames: true, noElements: true });
+      const sy = snapValue(drag.origMid + dy, T.ys, snapThr());
+      if (sy.line) { dy = clamp(sy.val - drag.origMid, -(drag.hA - 8), drag.hB - 8); snapLines.push({ axis: 'y', ...sy.line }); }
+    }
+    const newHA = drag.hA + dy, newHB = drag.sumPx - newHA;
+    drag.rowA.h = drag.sumWeight * (newHA / drag.sumPx);
+    drag.rowB.h = drag.sumWeight * (newHB / drag.sumPx);
+  } else if (drag.edgeKind === 'gridCol') {
+    let dx = clamp(p.x - drag.startX, -(drag.wA - 8), drag.wB - 8);
+    if (isSnapOn(event)) {
+      const T = buildSnapTargets({ noFrames: true, noElements: true });
+      const sx = snapValue(drag.origMid + dx, T.xs, snapThr());
+      if (sx.line) { dx = clamp(sx.val - drag.origMid, -(drag.wA - 8), drag.wB - 8); snapLines.push({ axis: 'x', ...sx.line }); }
+    }
+    const newWA = drag.wA + dx, newWB = drag.sumPx - newWA;
+    drag.cellA.w = drag.sumWeight * (newWA / drag.sumPx);
+    drag.cellB.w = drag.sumWeight * (newWB / drag.sumPx);
+  } else if (drag.edgeKind === 'gridMargin') {
+    const s = drag.side;
+    if (s === 't') S.margins.t = clamp(Math.round((drag.orig + (p.y - drag.start.y)) * 10) / 10, 0, Math.max(0, S.page.h - S.margins.b - 20));
+    else if (s === 'b') S.margins.b = clamp(Math.round((drag.orig - (p.y - drag.start.y)) * 10) / 10, 0, Math.max(0, S.page.h - S.margins.t - 20));
+    else if (s === 'l') S.margins.l = clamp(Math.round((drag.orig + (p.x - drag.start.x)) * 10) / 10, 0, Math.max(0, S.page.w - S.margins.r - 20));
+    else if (s === 'r') S.margins.r = clamp(Math.round((drag.orig - (p.x - drag.start.x)) * 10) / 10, 0, Math.max(0, S.page.w - S.margins.l - 20));
+  }
+  hoverEdge = hitPanelEdge(p) || hoverEdge;
+  scheduleRender();
+}
+function hitForeground(p) {
+  const fgs = foregrounds();
+  for (let i = fgs.length - 1; i >= 0; i--) {
+    const q = fgs[i];
+    if (imageContains(q, p) && (!q.cell.mask || hitCtx.isPointInPath(imageMaskPath(q.cell.mask, imageBox(q)), p.x, p.y, 'evenodd'))) return q;
+  }
+  return null;
+}
+
+function fitImageToPanel(p) {
+  if (!p) return;
+  const snap = dump();
+  if (!p.cell.imgId) fillEmptyPanels();
+  p.cell.fit = 'cover'; p.cell.zoom = 1; p.cell.ox = 0; p.cell.oy = 0;
+  pushSnap(snap); refreshAll();
+  const st = panelStats(selectedPanel() || p);
+  toast(st ? `已居中铺满本格（裁切 ${st.crop}%）` : '已重置为居中铺满');
+}
+function fitPanelToImage(p) {
+  if (!p || p.foreground || !p.cell.imgId) { toast('请先为该分格放入图片'); return; }
+  const im = imgCache.get(p.cell.imgId);
+  if (!im?.naturalWidth || !im.naturalHeight) { toast('图片尚未加载'); return; }
+  const snap = dump();
+  setPanelAspectRatio(im.naturalWidth, im.naturalHeight, { keepSnap: true });
+  const cur = selectedPanel() || p;
+  cur.cell.fit = 'cover'; cur.cell.zoom = 1; cur.cell.ox = 0; cur.cell.oy = 0;
+  pushSnap(snap); refreshAll();
+  const info = panelPixelInfo(selectedPanel() || cur);
+  toast(`格子已自适应原图比例（0% 裁切 · ${info.pxW}×${info.pxH} px）`);
+}
+function autoFitAllPanels() {
+  const snap = dump();
+  fillEmptyPanels();
+  const panels = computePanels();
+  let count = 0;
+  for (const p of panels) {
+    if (p.cell.imgId) {
+      p.cell.fit = 'cover'; p.cell.zoom = 1; p.cell.ox = 0; p.cell.oy = 0;
+      count++;
+    }
+  }
+  if (!S.freeFrames && count > 0) {
+    const { page, margins, gutter, rows } = S;
+    const cw = Math.max(1, page.w - margins.l - margins.r);
+    const ch = Math.max(1, page.h - margins.t - margins.b);
+    rows.forEach(row => {
+      let sumA = 0;
+      const n = row.cells.length;
+      row.cells.forEach(c => {
+        const im = c.imgId ? imgCache.get(c.imgId) : null;
+        c.w = im ? (im.naturalWidth / im.naturalHeight) : (c.w || 1);
+        sumA += c.w;
+      });
+      row.h = (cw - Math.min(gutter, cw / n * .85) * (n - 1)) / Math.max(0.01, sumA);
+    });
+    const avail = ch - Math.min(gutter, ch / rows.length * .85) * (rows.length - 1);
+    const sumH = rows.reduce((a, r) => a + r.h, 0) || 1;
+    const k = avail / sumH;
+    rows.forEach(r => r.h = r.h * k);
+  }
+  pushSnap(snap); refreshAll();
+  const maxCrop = computePanels().reduce((m, q) => { const st = panelStats(q); return st ? Math.max(m, st.crop) : m; }, 0);
+  toast(count ? `已自适应填充 ${count} 格（最大裁切 ${maxCrop}%）` : '暂无图片可填充');
+}
+
+function getSelEl() {
+  return (sel && sel.kind === 'el') ? S.elements.find(e => e.id === sel.id) : null;
+}
+
+/* --------------------------------------------------------------- 绘制 */
+const canvas = $('#canvas');
+const stage = $('#stage');
+
+function fontStr(el) {
+  const w = el.bold ? '700 ' : '';
+  return w + (el.size || 3) + 'px ' + (el.font || DEFAULT_FONT);
+}
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+}
+function ellipsePt(cx, cy, rx, ry, a) {
+  return { x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry };
+}
+function balloonPath(ctx, el) {
+  const { x, y, w, h } = el, cx = x + w / 2, cy = y + h / 2;
+  ctx.beginPath();
+  if (el.shape === 'none') return;
+  if (el.shape === 'ellipse' || el.shape === 'whisper') {
+    ctx.ellipse(cx, cy, Math.max(.2, w / 2), Math.max(.2, h / 2), 0, 0, Math.PI * 2);
+  } else if (el.shape === 'rect' || el.shape === 'narration') {
+    ctx.rect(x, y, w, h);
+  } else if (el.shape === 'round') {
+    roundRect(ctx, x, y, w, h, Math.min(w, h) * 0.14);
+  } else if (el.shape === 'spiky') {
+    const n = el.spikes || 11;
+    for (let i = 0; i < n * 2; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / n;
+      const k = (i % 2) ? 0.70 : 1;
+      const px = cx + Math.cos(a) * (w / 2) * k;
+      const py = cy + Math.sin(a) * (h / 2) * k;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  } else if (el.shape === 'shout') {
+    const n = 16;
+    for (let i = 0; i < n * 2; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / n + (hashRand(el.id, i + 50) - 0.5) * 0.08;
+      const base = (i % 2) ? 0.62 : 1.02;
+      const k = base + (hashRand(el.id, i) - 0.5) * (i % 2 ? 0.12 : 0.16);
+      const px = cx + Math.cos(a) * (w / 2) * k;
+      const py = cy + Math.sin(a) * (h / 2) * k;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  } else if (el.shape === 'cloud' || el.shape === 'thought') {
+    const N = 160, bumps = el.shape === 'thought' ? 10 : 9;
+    for (let i = 0; i <= N; i++) {
+      const a = i / N * Math.PI * 2;
+      const m = 0.91 + 0.09 * Math.abs(Math.cos(a * bumps / 2));
+      const px = cx + Math.cos(a) * (w / 2) * m;
+      const py = cy + Math.sin(a) * (h / 2) * m;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+}
+function drawTail(ctx, el) {
+  const t = el.tail;
+  if (!t || el.shape === 'none') return;
+  const cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+  if (el.shape === 'thought') {
+    const ang = Math.atan2(t.y - cy, t.x - cx);
+    const edge = ellipsePt(cx, cy, el.w * 0.48, el.h * 0.48, ang);
+    const baseR = clamp(Math.min(el.w, el.h) * 0.085, 1.1, 3.2);
+    for (const [k, s] of [[0.22, 1], [0.56, 0.72], [0.88, 0.46]]) {
+      const bx = edge.x + (t.x - edge.x) * k;
+      const by = edge.y + (t.y - edge.y) * k;
+      ctx.beginPath();
+      ctx.arc(bx, by, baseR * s, 0, Math.PI * 2);
+      ctx.fillStyle = el.fill || '#ffffff';
+      ctx.fill();
+      if ((el.strokeW || 0) > 0) {
+        ctx.strokeStyle = el.stroke || '#111111';
+        ctx.lineWidth = el.strokeW;
+        ctx.stroke();
+      }
+    }
+    return;
+  }
+  const ang = Math.atan2(t.y - cy, t.x - cx);
+  const spread = el.tailSpread || 0.30;
+  const p1 = ellipsePt(cx, cy, el.w / 2, el.h / 2, ang - spread);
+  const p2 = ellipsePt(cx, cy, el.w / 2, el.h / 2, ang + spread);
+  ctx.beginPath();
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(t.x, t.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.closePath();
+  ctx.fillStyle = el.fill || '#ffffff';
+  ctx.fill();
+  if ((el.strokeW || 0) > 0) {
+    ctx.strokeStyle = el.stroke || '#111';
+    ctx.lineWidth = el.strokeW;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+}
+
+function drawBackdrop(ctx, rect, el) {
+  const mode = el.backdrop || 'none';
+  if (mode === 'none' || !rect || rect.w <= 0 || rect.h <= 0) return;
+  const pad = el.backdropPad == null ? 1.8 : el.backdropPad;
+  const x = rect.x - pad, y = rect.y - pad, w = rect.w + pad * 2, h = rect.h + pad * 2;
+  ctx.save();
+  if (mode === 'glow') {
+    const r0 = Math.min(w, h) * 0.22;
+    for (let i = 5; i >= 0; i--) {
+      const ex = i * 0.75;
+      ctx.beginPath();
+      roundRect(ctx, x - ex, y - ex, w + ex * 2, h + ex * 2, r0 + ex);
+      ctx.fillStyle = i === 0 ? 'rgba(255,255,255,0.88)' : `rgba(255,255,255,${(0.28 - i * 0.042).toFixed(3)})`;
+      ctx.fill();
+    }
+  } else if (mode === 'white') {
+    ctx.beginPath();
+    roundRect(ctx, x, y, w, h, Math.min(1.6, w * 0.1, h * 0.1));
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  } else if (mode === 'black') {
+    ctx.fillStyle = '#111318';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 0.25;
+    ctx.strokeRect(x + 0.4, y + 0.4, Math.max(0.2, w - 0.8), Math.max(0.2, h - 0.8));
+  } else if (mode === 'tape') {
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.fillRect(x, y, w, h);
+  }
+  ctx.restore();
+}
+
+function textFillPaint(ctx, size, el) {
+  if (!el.gradOn) return el.color || '#111111';
+  const ang = ((el.gradAngle == null ? 90 : el.gradAngle) * Math.PI) / 180;
+  const r = size * 0.52;
+  const dx = Math.cos(ang) * r, dy = Math.sin(ang) * r;
+  const g = ctx.createLinearGradient(-dx, -dy, dx, dy);
+  g.addColorStop(0, el.color || '#111111');
+  g.addColorStop(1, el.color2 || '#ff5500');
+  return g;
+}
+
+/* 竖排标点 + 双层描边 + 渐变 + DPI一致阴影 + 纵中横 */
+function drawGlyph(ctx, token, x, y, size, el, vertical, fx) {
+  const isTcy = typeof token === 'object' && token !== null && token.tcy;
+  const ch = isTcy ? token.ch : token;
+  const fxScale = fx?.scale || 1;
+  const effSize = size * fxScale;
+  const applyGlyphTransform = (ox, oy) => {
+    ctx.translate(ox, oy);
+    if (fx?.rot) ctx.rotate(fx.rot);
+    if (fxScale !== 1) ctx.scale(fxScale, fxScale);
+    if (vertical && !isTcy) {
+      if ('。、，．'.indexOf(ch) >= 0) ctx.translate(size * 0.26, -size * 0.26);
+      else if ('ー〜～—―─「」『』（）()【】《》〈〉〔〕…⋯'.indexOf(ch) >= 0) ctx.rotate(Math.PI / 2);
+    }
+    if (isTcy) ctx.scale(0.66, 0.92);
+  };
+  const renderChar = (fn) => {
+    if (isTcy && ch.length === 2) {
+      const gap = size * 0.34;
+      fn(ch[0], -gap, 0);
+      fn(ch[1], gap, 0);
+    } else {
+      fn(ch, 0, 0);
+    }
+  };
+
+  ctx.font = fontStr(el);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.miterLimit = 2;
+
+  const w1 = Math.max(0, el.outlineW || 0);
+  const w2 = Math.max(0, el.outline2W || 0);
+  const totalOut = w1 + w2;
+
+  // Hard drop shadow in mm space so screen & 300/600 DPI exports match identically
+  if (el.shadowOn && !(el.shadowBlur > 0)) {
+    ctx.save();
+    applyGlyphTransform(x + (el.shadowDx || 0), y + (el.shadowDy || 0));
+    const sc = el.shadowColor || '#000000';
+    if (totalOut > 0) {
+      ctx.lineWidth = (totalOut * 2) / fxScale;
+      ctx.strokeStyle = sc;
+      renderChar((c, gx, gy) => ctx.strokeText(c, gx, gy));
+    }
+    ctx.fillStyle = sc;
+    renderChar((c, gx, gy) => ctx.fillText(c, gx, gy));
+    ctx.restore();
+  }
+
+  ctx.save();
+  applyGlyphTransform(x, y);
+
+  // Soft glow/blur shadow scaled by current CTM scale
+  if (el.shadowOn && (el.shadowBlur || 0) > 0) {
+    const m = ctx.getTransform();
+    const pxScale = Math.max(0.01, Math.hypot(m.a, m.b));
+    ctx.save();
+    ctx.shadowColor = el.shadowColor || '#15d8ff';
+    ctx.shadowBlur = el.shadowBlur * pxScale;
+    ctx.shadowOffsetX = (el.shadowDx || 0) * pxScale;
+    ctx.shadowOffsetY = (el.shadowDy || 0) * pxScale;
+    if (totalOut > 0) {
+      ctx.lineWidth = (totalOut * 2) / fxScale;
+      ctx.strokeStyle = w2 > 0 ? (el.outline2Color || '#111111') : (el.outlineColor || '#ffffff');
+      renderChar((c, gx, gy) => ctx.strokeText(c, gx, gy));
+    } else {
+      ctx.fillStyle = el.color || '#111111';
+      renderChar((c, gx, gy) => ctx.fillText(c, gx, gy));
+    }
+    ctx.restore();
+  }
+
+  if (w2 > 0) {
+    ctx.lineWidth = ((w1 + w2) * 2) / fxScale;
+    ctx.strokeStyle = el.outline2Color || '#111111';
+    renderChar((c, gx, gy) => ctx.strokeText(c, gx, gy));
+  }
+  if (w1 > 0) {
+    ctx.lineWidth = (w1 * 2) / fxScale;
+    ctx.strokeStyle = el.outlineColor || '#ffffff';
+    renderChar((c, gx, gy) => ctx.strokeText(c, gx, gy));
+  }
+  ctx.fillStyle = textFillPaint(ctx, effSize, el);
+  renderChar((c, gx, gy) => ctx.fillText(c, gx, gy));
+  ctx.restore();
+}
+
+function tokenizeVertical(para, useTcy) {
+  const raw = Array.from(para);
+  if (!useTcy) return raw;
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    const a = raw[i], b = raw[i + 1];
+    if (b && ((a === '！' && (b === '？' || b === '！')) || (a === '？' && (b === '！' || b === '？')) || (a === '!' && (b === '?' || b === '!')) || (a === '?' && (b === '!' || b === '?')))) {
+      out.push({ ch: a + b, tcy: true });
+      i++;
+    } else {
+      out.push(a);
+    }
+  }
+  return out;
+}
+
+/* 文本排版：返回列的字符 / 行的字符串（全部按 mm 计） */
+function layoutText(ctx, el, bw, bh) {
+  const size = Math.max(0.6, el.size || 3);
+  const lh = el.lineHeight || 1.35;
+  const sp = el.letterSpacing || 0;
+  const text = String(el.text == null ? '' : el.text);
+  ctx.font = fontStr(el);
+  if (el.vertical) {
+    const charAdv = Math.max(size * 0.25, size + sp);
+    const colAdv = size * lh;
+    const perCol = Math.max(1, Math.floor((bh + sp * 0.5) / charAdv));
+    const cols = [];
+    const useTcy = el.tcy !== false;
+    for (const para of text.split('\n')) {
+      const chars = tokenizeVertical(para, useTcy);
+      if (!chars.length) { cols.push([]); continue; }
+      for (let i = 0; i < chars.length; i += perCol) cols.push(chars.slice(i, i + perCol));
+    }
+    const maxLen = cols.reduce((a, c) => Math.max(a, c.length), 1);
+    return { vertical: true, cols, charAdv, colAdv, blockW: cols.length * colAdv, blockH: maxLen * charAdv };
+  }
+  const lines = [];
+  for (const para of text.split('\n')) {
+    let cur = '', curW = 0;
+    for (const ch of Array.from(para)) {
+      const cw = ctx.measureText(ch).width + sp;
+      if (cur && curW + cw > bw) { lines.push(cur); cur = ch; curW = cw; }
+      else { cur += ch; curW += cw; }
+    }
+    lines.push(cur);
+  }
+  const lineAdv = size * lh;
+  const widths = lines.map(l => {
+    let sum = 0;
+    for (const ch of Array.from(l)) sum += ctx.measureText(ch).width + sp;
+    return Math.max(0, sum - sp);
+  });
+  return { vertical: false, lines, widths, lineAdv, blockW: Math.max(0, ...widths), blockH: lines.length * lineAdv };
+}
+
+/* 自动字号：二分找到能塞进框里的最大字号（气泡里特别有用） */
+function autoFitSize(ctx, el, bw, bh) {
+  const txt = String(el.text == null ? '' : el.text).trim();
+  if (!txt) return el.size || 3;
+  let lo = 0.8;
+  let hi = Math.min(bw, bh) * 0.98;
+  if (el.vertical) hi = Math.min(bw, bh);
+  hi = Math.min(hi, 26);
+  if (hi <= lo) return lo;
+  let best = lo;
+  const probe = Object.assign({}, el, { size: lo });
+  for (let i = 0; i < 10; i++) {
+    const mid = (lo + hi) / 2;
+    probe.size = mid;
+    const L = layoutText(ctx, probe, bw, bh);
+    if (L.blockW <= bw + 0.05 && L.blockH <= bh + 0.05) { best = mid; lo = mid; }
+    else hi = mid;
+  }
+  return Math.max(0.8, best);
+}
+
+function glyphFx(el, idx, total, size, vertical) {
+  const mode = el.fxMode || 'none';
+  if (mode === 'none') return null;
+  const s = clamp(el.fxStrength == null ? 0.55 : el.fxStrength, 0, 1);
+  if (s <= 0) return null;
+  const t = total > 1 ? idx / (total - 1) : 0.5;
+  if (mode === 'shake') {
+    const r1 = hashRand(el.id, idx * 3 + 1) - 0.5;
+    const r2 = hashRand(el.id, idx * 3 + 2) - 0.5;
+    const r3 = hashRand(el.id, idx * 3 + 3) - 0.5;
+    return { dx: r1 * size * 0.34 * s, dy: r2 * size * 0.34 * s, rot: r3 * 0.36 * s, scale: 1 + r2 * 0.16 * s };
+  }
+  if (mode === 'wave') {
+    const amp = size * 0.24 * s * Math.sin(idx * 1.25);
+    return { dx: vertical ? amp : 0, dy: vertical ? 0 : amp, rot: Math.cos(idx * 1.25) * 0.14 * s, scale: 1 };
+  }
+  if (mode === 'zoom') {
+    return { dx: 0, dy: 0, rot: 0, scale: Math.max(0.45, (1 - 0.34 * s) + t * 0.78 * s) };
+  }
+  if (mode === 'arc') {
+    const u = t * 2 - 1;
+    const bend = size * 0.55 * s * (1 - u * u);
+    return { dx: vertical ? bend : 0, dy: vertical ? 0 : -bend, rot: (vertical ? 1 : -1) * (-u) * 0.26 * s, scale: 1 };
+  }
+  return null;
+}
+
+function textBlockRect(L, box, valign, align) {
+  if (L.vertical) {
+    const top = valign === 'center' ? box.y + (box.h - L.blockH) / 2 : box.y;
+    let x = box.x + (box.w - L.blockW) / 2;
+    if (align === 'left') x = box.x;
+    else if (align === 'right') x = box.x + box.w - L.blockW;
+    return { x, y: top, w: L.blockW, h: L.blockH };
+  }
+  const top = valign === 'center' ? box.y + (box.h - L.blockH) / 2 : box.y;
+  let x = box.x + (box.w - L.blockW) / 2;
+  if (align === 'left') x = box.x;
+  else if (align === 'right') x = box.x + box.w - L.blockW;
+  return { x, y: top, w: L.blockW, h: L.blockH };
+}
+
+/* 在给定矩形内画文字；valign: 'center' | 'top' */
+function drawTextInBox(ctx, el, box, valign, overrideSize, withBackdrop = false) {
+  const size = Math.max(0.6, overrideSize || el.size || 3);
+  const src = overrideSize ? Object.assign({}, el, { size }) : el;
+  const L = layoutText(ctx, src, box.w, box.h);
+  if (withBackdrop && el.backdrop && el.backdrop !== 'none') {
+    const rect = textBlockRect(L, box, valign, el.align);
+    drawBackdrop(ctx, rect, el);
+  }
+  ctx.font = fontStr(src);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (L.vertical) {
+    const totalW = L.blockW, totalH = L.blockH;
+    const top = valign === 'center' ? box.y + (box.h - totalH) / 2 : box.y;
+    let startX = box.x + (box.w - totalW) / 2;
+    if (el.align === 'left') startX = box.x;
+    else if (el.align === 'right') startX = box.x + box.w - totalW;
+    const rtl = el.vDir === 'rtl';
+    const totalChars = L.cols.reduce((n, col) => n + col.length, 0);
+    let idx = 0;
+    for (let i = 0; i < L.cols.length; i++) {
+      const cx = rtl ? (startX + totalW - (i + 0.5) * L.colAdv) : (startX + (i + 0.5) * L.colAdv);
+      for (let j = 0; j < L.cols[i].length; j++) {
+        const cy = top + (j + 0.5) * L.charAdv;
+        if (cy - L.charAdv / 2 > box.y + box.h + 0.01) break;
+        const fx = glyphFx(el, idx++, totalChars, size, true);
+        drawGlyph(ctx, L.cols[i][j], cx + (fx?.dx || 0), cy + (fx?.dy || 0), size, src, true, fx);
+      }
+    }
+    return { w: totalW, h: totalH };
+  }
+  const totalH = L.blockH;
+  const top = valign === 'center' ? box.y + (box.h - totalH) / 2 : box.y;
+  const totalChars = L.lines.reduce((n, l) => n + Array.from(l).length, 0);
+  let idx = 0;
+  for (let i = 0; i < L.lines.length; i++) {
+    const line = L.lines[i], lw = L.widths[i];
+    let lx;
+    if (el.align === 'left') lx = box.x;
+    else if (el.align === 'right') lx = box.x + box.w - lw;
+    else lx = box.x + (box.w - lw) / 2;
+    const cy = top + (i + 0.5) * L.lineAdv;
+    let cx = lx;
+    for (const ch of Array.from(line)) {
+      const cw = ctx.measureText(ch).width;
+      const fx = glyphFx(el, idx++, totalChars, size, false);
+      drawGlyph(ctx, ch, cx + cw / 2 + (fx?.dx || 0), cy + (fx?.dy || 0), size, src, false, fx);
+      cx += cw + (el.letterSpacing || 0);
+    }
+  }
+  return { w: L.blockW, h: totalH };
+}
+
+function balloonTextBox(el) {
+  const pad = el.pad == null ? 2.2 : el.pad;
+  if (el.shape === 'ellipse' || el.shape === 'whisper') {
+    return { x: el.x + el.w * 0.18, y: el.y + el.h * 0.18, w: el.w * 0.64, h: el.h * 0.64 };
+  }
+  if (el.shape === 'cloud' || el.shape === 'thought') {
+    const px = Math.max(pad, el.w * 0.16), py = Math.max(pad, el.h * 0.16);
+    return { x: el.x + px, y: el.y + py, w: Math.max(.5, el.w - px * 2), h: Math.max(.5, el.h - py * 2) };
+  }
+  if (el.shape === 'spiky' || el.shape === 'shout') {
+    const px = Math.max(pad, el.w * 0.22), py = Math.max(pad, el.h * 0.22);
+    return { x: el.x + px, y: el.y + py, w: Math.max(.5, el.w - px * 2), h: Math.max(.5, el.h - py * 2) };
+  }
+  return { x: el.x + pad, y: el.y + pad, w: Math.max(.5, el.w - pad * 2), h: Math.max(.5, el.h - pad * 2) };
+}
+
+function drawElement(ctx, el) {
+  ctx.save();
+  if (el.opacity != null && el.opacity < 1) ctx.globalAlpha *= clamp(el.opacity, 0.05, 1);
+  if (el.type === 'fx') {
+    drawFx(ctx, el);
+    ctx.restore();
+    return;
+  }
+  if (el.type === 'balloon') {
+    const cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+    if (el.rot) {
+      ctx.translate(cx, cy); ctx.rotate(el.rot * Math.PI / 180); ctx.translate(-cx, -cy);
+    }
+    const box = balloonTextBox(el);
+    if (el.shape !== 'none') {
+      drawTail(ctx, el);
+      balloonPath(ctx, el);
+      ctx.fillStyle = el.fill || '#ffffff';
+      ctx.fill();
+      if ((el.strokeW || 0) > 0) {
+        ctx.save();
+        ctx.strokeStyle = el.stroke || '#111111';
+        ctx.lineWidth = el.strokeW;
+        ctx.lineJoin = 'round';
+        if (el.shape === 'whisper') ctx.setLineDash([1.6, 1.3]);
+        ctx.stroke();
+        if (el.shape === 'narration') {
+          const inset = clamp(Math.min(el.w, el.h) * 0.07, 0.9, 1.5);
+          if (el.w > inset * 3 && el.h > inset * 3) {
+            ctx.lineWidth = Math.max(0.25, el.strokeW * 0.62);
+            ctx.strokeRect(el.x + inset, el.y + inset, el.w - inset * 2, el.h - inset * 2);
+          }
+        }
+        ctx.restore();
+      }
+    }
+    drawTextInBox(ctx, el, box, 'center', el.autoSize ? autoFitSize(ctx, el, box.w, box.h) : undefined, el.shape === 'none');
+  } else {
+    const cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+    if (el.rot || el.skew) {
+      ctx.translate(cx, cy);
+      if (el.rot) ctx.rotate(el.rot * Math.PI / 180);
+      if (el.skew) ctx.transform(1, 0, el.skew, 1, 0, 0);
+      ctx.translate(-cx, -cy);
+    }
+    drawTextInBox(ctx, el, { x: el.x, y: el.y, w: el.w, h: el.h }, el.valign || 'top',
+      el.autoSize ? autoFitSize(ctx, el, el.w, el.h) : undefined, true);
+  }
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------- 分格遮罩 */
+let maskDraft = null;
+const isMaskTool = () => tool === 'lasso' || tool === 'pen';
+function imageBox(p, im = imgCache.get(p.cell.imgId)) {
+  if (!im?.naturalWidth || !im.naturalHeight) return null;
+  const iw = im.naturalWidth, ih = im.naturalHeight;
+  const scale = (p.cell.fit === 'contain' ? Math.min : Math.max)(p.w / iw, p.h / ih) * (p.cell.zoom || 1);
+  return { w: iw * scale, h: ih * scale, x: p.x + p.w / 2 + (p.cell.ox || 0),
+    y: p.y + p.h / 2 + (p.cell.oy || 0), dir: p.cell.flipX ? -1 : 1 };
+}
+function maskPage(b, n) {
+  return { x: b.x + (n.u - .5) * b.w * b.dir, y: b.y + (n.v - .5) * b.h };
+}
+function maskImage(b, p) {
+  return { u: .5 + (p.x - b.x) / b.w * b.dir, v: .5 + (p.y - b.y) / b.h };
+}
+function pathNodes(path, nodes, map, closed) {
+  if (!nodes.length) return path;
+  const first = map(nodes[0]);
+  path.moveTo(first.x, first.y);
+  const n = nodes.length;
+  for (let i = 1; i < n + (closed ? 1 : 0); i++) {
+    const a = nodes[i - 1], b = nodes[i % n];
+    const end = map(b);
+    if (a.du || a.dv || b.du || b.dv) {
+      const c1 = map({ u: a.u + (a.du || 0), v: a.v + (a.dv || 0) });
+      const c2 = map({ u: b.u - (b.du || 0), v: b.v - (b.dv || 0) });
+      path.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, end.x, end.y);
+    } else path.lineTo(end.x, end.y);
+  }
+  if (closed) path.closePath();
+  return path;
+}
+function imageMaskPath(mask, b) {
+  const path = new Path2D();
+  if (mask.mode === 'hide') {
+    // The inverse only needs to cover the image. Extend around the control points
+    // as well so contours drawn beyond the image don't change the fill parity.
+    let l = -1, t = -1, r = 2, d = 2;
+    for (const n of mask.nodes) {
+      l = Math.min(l, n.u - Math.abs(n.du || 0) - .1);
+      r = Math.max(r, n.u + Math.abs(n.du || 0) + .1);
+      t = Math.min(t, n.v - Math.abs(n.dv || 0) - .1);
+      d = Math.max(d, n.v + Math.abs(n.dv || 0) + .1);
+    }
+    const a = maskPage(b, {u:l,v:t}), z = maskPage(b, {u:r,v:d});
+    path.rect(Math.min(a.x,z.x), a.y, Math.abs(z.x-a.x), z.y-a.y);
+  }
+  return pathNodes(path, mask.nodes, n => maskPage(b, n), true);
+}
+function draftPanel() {
+  const p = maskDraft && panelAt(maskDraft.r, maskDraft.c);
+  return p?.cell === maskDraft?.cell && p?.cell.imgId === maskDraft?.imgId ? p : null;
+}
+function updateMaskControls() {
+  const close = $('#maskClose'), keep = $('#maskKeep'), hide = $('#maskHide');
+  const show = isMaskTool();
+  $('#maskBar').hidden = !show;
+  close.hidden = tool !== 'pen' || !!maskDraft?.closed;
+  close.disabled = (maskDraft?.nodes.length || 0) < 3;
+  keep.disabled = hide.disabled = !maskDraft?.closed;
+  $('#maskCancel').disabled = !maskDraft;
+  $('#maskLift').hidden = !maskDraft?.closed || maskDraft.r === -2;
+  $('#maskBadge').textContent = !maskDraft ? (tool === 'pen' ? '钢笔' : '套索') : `${maskDraft.nodes.length} 个点`;
+}
+function cancelMask() { maskDraft = null; updateMaskControls(); }
+function applyMask(mode) {
+  const p = draftPanel();
+  if (!p || !maskDraft.closed || maskDraft.nodes.length < 3) return;
+  const snap = dump();
+  p.cell.mask = { kind: maskDraft.kind, mode, nodes: maskDraft.nodes.map(n => ({...n})) };
+  cancelMask(); setTool('select'); pushSnap(snap); refreshAll();
+}
+function closeMask() {
+  if (!maskDraft || maskDraft.nodes.length < 3) return;
+  maskDraft.closed = true;
+  maskDraft.hover = null;
+  updateMaskControls(); render();
+}
+function drawMaskDraft(ctx) {
+  const p = draftPanel(), b = p && imageBox(p);
+  if (!b || !isMaskTool()) return;
+  const { nodes, closed, hover, kind } = maskDraft;
+  const z = view.zoom, map = n => maskPage(b, n);
+  const path = pathNodes(new Path2D(), nodes, map, closed);
+  ctx.save();
+  ctx.lineWidth = 1.8 / z; ctx.strokeStyle = '#007d70'; ctx.fillStyle = '#36e3cb33';
+  if (closed) ctx.fill(path, 'evenodd');
+  ctx.stroke(path);
+  ctx.lineWidth = 1 / z; ctx.strokeStyle = '#a3fff2';
+  ctx.setLineDash([4 / z, 3 / z]); ctx.stroke(path); ctx.setLineDash([]);
+  if (kind === 'pen' || (closed && nodes.length < 200)) {
+    if (!closed && hover && nodes.length) {
+      const guide = pathNodes(new Path2D(), [nodes[nodes.length - 1], hover], map, false);
+      ctx.setLineDash([4 / z, 4 / z]); ctx.stroke(guide); ctx.setLineDash([]);
+    }
+    nodes.forEach((n, i) => {
+      const q = map(n);
+      if (n.du || n.dv) {
+        const a = map({u:n.u - n.du,v:n.v - n.dv}), h = map({u:n.u + n.du,v:n.v + n.dv});
+        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(h.x,h.y); ctx.stroke();
+        ctx.fillStyle = '#a3fff2';
+        for (const v of [a,h]) { ctx.beginPath(); ctx.arc(v.x,v.y,3/z,0,Math.PI*2); ctx.fill(); }
+      }
+      ctx.fillStyle = i === 0 ? '#a3fff2' : '#103e38';
+      ctx.fillRect(q.x-3.5/z,q.y-3.5/z,7/z,7/z); ctx.strokeRect(q.x-3.5/z,q.y-3.5/z,7/z,7/z);
+    });
+  }
+  ctx.restore();
+}
+function maskDown(p) {
+  let target = draftPanel();
+  if (!target) {
+    const active = selectedPanel();
+    target = active?.foreground && imageContains(active,p) ? active : hitPanel(p,true,true);
+    if (!target || !imageBox(target)) { toast('请在有图的分格内起笔'); return; }
+    maskDraft = { r:target.r, c:target.c, cell:target.cell, imgId:target.cell.imgId, kind:tool, nodes:[], closed:false };
+    sel = {kind:'panel',r:target.r,c:target.c};
+    showTab('element');
+  }
+  const b = imageBox(target), d = maskDraft, nodes = d.nodes;
+  const point = maskImage(b, p);
+  const near = n => { const q = maskPage(b,n); return Math.hypot(p.x - q.x,p.y - q.y) < 8/view.zoom; };
+  if (d.closed) {
+    for (const n of nodes) {
+      if (near(n)) { drag = {kind:'maskNode', n, start: point, old: {...n}}; return; }
+      if (n.du || n.dv) for (const sign of [1,-1]) {
+        if (near({u:n.u + sign*n.du,v:n.v + sign*n.dv})) { drag = {kind:'maskHandle',n,sign,old:{...n}}; return; }
+      }
+    }
+    return;
+  }
+  if (tool === 'pen' && nodes.length >= 3 && near(nodes[0])) { closeMask(); return; }
+  if (nodes.length >= 1800) { toast('路径点数已达上限'); return; }
+  nodes.push(point);
+  drag = { kind:tool === 'pen' ? 'maskHandle' : 'maskTrace', n:point, sign:1, added:true };
+  updateMaskControls(); render();
+}
+function maskMove(p) {
+  const target = draftPanel(), b = target && imageBox(target);
+  if (!b) return;
+  const d = maskDraft, n = maskImage(b,p);
+  if (drag?.kind === 'maskTrace') {
+    const prev = maskPage(b,d.nodes[d.nodes.length-1]);
+    if (d.nodes.length < 1800 && Math.hypot(prev.x-p.x,prev.y-p.y) >= 2/view.zoom) d.nodes.push(n);
+  } else if (drag?.kind === 'maskHandle') {
+    const a = maskPage(b,drag.n);
+    if (!drag.added || drag.n.du || drag.n.dv || Math.hypot(a.x-p.x,a.y-p.y)>3/view.zoom) {
+      drag.n.du = (n.u-drag.n.u)*drag.sign; drag.n.dv = (n.v-drag.n.v)*drag.sign;
+    }
+  } else if (drag?.kind === 'maskNode') {
+    drag.n.u = drag.old.u+n.u-drag.start.u; drag.n.v = drag.old.v+n.v-drag.start.v;
+  } else if (!drag && d.kind === 'pen' && !d.closed) d.hover = n;
+  else return;
+  scheduleRender();
+}
+function maskUp(cancelled) {
+  const g = drag; drag = null;
+  if (!maskDraft) return;
+  if (g.kind === 'maskTrace') {
+    if (cancelled || maskDraft.nodes.length < 3) cancelMask(); else closeMask();
+  } else if (cancelled) {
+    if (g.added) maskDraft.nodes.pop(); else Object.assign(g.n,g.old);
+  }
+  updateMaskControls(); render();
+}
+
+const PANEL_FILTERS = {
+  none: 'none',
+  bw: 'grayscale(1) contrast(1.38)',
+  ink: 'grayscale(1) contrast(2.25) brightness(1.08)',
+  sepia: 'sepia(0.85) contrast(1.06)',
+  dream: 'brightness(1.08) saturate(0.82) contrast(0.92)'
+};
+
+function drawFx(ctx, el) {
+  const { x, y, w, h } = el;
+  if (w <= 0.2 || h <= 0.2) return;
+  const cx = x + w / 2, cy = y + h / 2;
+  ctx.save();
+  if (el.rot) {
+    ctx.translate(cx, cy); ctx.rotate(el.rot * Math.PI / 180); ctx.translate(-cx, -cy);
+  }
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+
+  const kind = el.fxKind || 'focus';
+  const color = el.color || '#111111';
+  const seed = el.seed || 1;
+  const density = clamp(el.density || 48, 8, 160);
+  const thick = clamp(el.thickness == null ? 0.55 : el.thickness, 0.1, 2);
+  const innerR = clamp(el.innerR == null ? 0.35 : el.innerR, 0.05, 0.85);
+  const angRad = ((el.angle || 0) * Math.PI) / 180;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+
+  if (kind === 'focus') {
+    const rawPt = el.focusPt || { x: cx, y: cy };
+    const fp = el.rot ? toElLocal(rawPt, el) : rawPt;
+    const maxD = Math.hypot(Math.max(Math.abs(fp.x - x), Math.abs(fp.x - (x + w))), Math.max(Math.abs(fp.y - y), Math.abs(fp.y - (y + h)))) * 1.15 + 2;
+    const baseR = Math.min(w, h) * 0.5 * innerR;
+    const n = Math.round(density * 1.6);
+    for (let i = 0; i < n; i++) {
+      const r1 = hashRand('f' + seed, i * 3);
+      const r2 = hashRand('f' + seed, i * 3 + 1);
+      const r3 = hashRand('f' + seed, i * 3 + 2);
+      const a = (i / n) * Math.PI * 2 + (r1 - 0.5) * (Math.PI * 2 / n) * 0.65;
+      const startR = baseR * (0.72 + r2 * 0.62);
+      const halfAng = ((0.004 + r3 * 0.015) * thick * (80 / Math.max(24, n)));
+      const sx = fp.x + Math.cos(a) * startR;
+      const sy = fp.y + Math.sin(a) * startR;
+      const ex1 = fp.x + Math.cos(a - halfAng) * maxD;
+      const ey1 = fp.y + Math.sin(a - halfAng) * maxD;
+      const ex2 = fp.x + Math.cos(a + halfAng) * maxD;
+      const ey2 = fp.y + Math.sin(a + halfAng) * maxD;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy); ctx.lineTo(ex1, ey1); ctx.lineTo(ex2, ey2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (kind === 'speed') {
+    const diag = Math.hypot(w, h) + 4;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angRad);
+    const n = Math.round(density * 0.9);
+    for (let i = 0; i < n; i++) {
+      const r1 = hashRand('s' + seed, i * 4);
+      const r2 = hashRand('s' + seed, i * 4 + 1);
+      const r3 = hashRand('s' + seed, i * 4 + 2);
+      const r4 = hashRand('s' + seed, i * 4 + 3);
+      const ly = ((i + r1 * 0.8) / n - 0.5) * diag;
+      const len = diag * (0.45 + r2 * 0.55);
+      const lx0 = (r3 - 0.5) * diag * 0.35 - len * 0.5;
+      const lw = (0.14 + r4 * 0.72) * thick;
+      ctx.beginPath();
+      ctx.moveTo(lx0, ly);
+      ctx.lineTo(lx0 + len * 0.5, ly - lw * 0.55);
+      ctx.lineTo(lx0 + len, ly);
+      ctx.lineTo(lx0 + len * 0.5, ly + lw * 0.55);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (kind === 'gloom') {
+    const n = Math.round(density * 0.75);
+    for (let i = 0; i < n; i++) {
+      const r1 = hashRand('g' + seed, i * 3);
+      const r2 = hashRand('g' + seed, i * 3 + 1);
+      const r3 = hashRand('g' + seed, i * 3 + 2);
+      const lx = x + ((i + 0.2 + r1 * 0.6) / n) * w;
+      const len = h * (0.45 + r2 * 0.52);
+      const topW = (0.28 + r3 * 0.65) * thick * (w / Math.max(20, n * 1.5));
+      const g = ctx.createLinearGradient(lx, y, lx, y + len);
+      g.addColorStop(0, color);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(lx - topW, y);
+      ctx.lineTo(lx + topW, y);
+      ctx.lineTo(lx + topW * 0.15, y + len);
+      ctx.lineTo(lx - topW * 0.15, y + len);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (kind === 'sparkle') {
+    const n = Math.max(4, Math.round(density * 0.36));
+    for (let i = 0; i < n; i++) {
+      const r1 = hashRand('k' + seed, i * 4);
+      const r2 = hashRand('k' + seed, i * 4 + 1);
+      const r3 = hashRand('k' + seed, i * 4 + 2);
+      const r4 = hashRand('k' + seed, i * 4 + 3);
+      const sx = x + (0.06 + r1 * 0.88) * w;
+      const sy = y + (0.06 + r2 * 0.88) * h;
+      const rad = Math.min(w, h) * (0.03 + r3 * 0.11) * thick;
+      if (r4 > 0.32) {
+        const ir = rad * 0.22;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = k * Math.PI / 4;
+          const rr = (k % 2 === 0) ? rad : ir;
+          const px = sx + Math.cos(a) * rr, py = sy + Math.sin(a) * rr;
+          k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (kind === 'halftone') {
+    const step = clamp(24 / Math.max(8, density) * 5.2, 1.1, 6.5);
+    const maxR = step * 0.44 * thick;
+    const cos = Math.cos(angRad), sin = Math.sin(angRad);
+    let row = 0;
+    for (let py = y + step * 0.5; py < y + h; py += step, row++) {
+      const offset = (row % 2) ? step * 0.5 : 0;
+      for (let px = x + offset; px < x + w + step * 0.5; px += step) {
+        const nx = (px - x) / w - 0.5, ny = (py - y) / h - 0.5;
+        const t = clamp(0.5 + nx * cos + ny * sin, 0, 1);
+        const rad = maxR * (1 - t * 0.88);
+        if (rad > 0.12) {
+          ctx.beginPath();
+          ctx.arc(px, py, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawPanelTone(ctx, p) {
+  const tone = p.cell.tone;
+  if (!tone || tone === 'none') return;
+  const { x, y, w, h } = p;
+  ctx.save();
+  if (tone === 'topDark') {
+    const g = ctx.createLinearGradient(x, y, x, y + h * 0.62);
+    g.addColorStop(0, 'rgba(12,14,18,0.68)');
+    g.addColorStop(1, 'rgba(12,14,18,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(12,14,18,0.45)';
+    const step = 2.2;
+    for (let row = 0, py = y + 1; py < y + h * 0.48; py += step, row++) {
+      const k = 1 - (py - y) / (h * 0.48);
+      const r = 0.72 * k;
+      if (r < 0.12) continue;
+      for (let px = x + ((row % 2) ? step * 0.5 : 0); px < x + w; px += step) {
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else if (tone === 'bottomMist') {
+    const g = ctx.createLinearGradient(x, y + h * 0.45, x, y + h);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(1, 'rgba(255,255,255,0.88)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+  } else if (tone === 'vignette') {
+    const cx = x + w / 2, cy = y + h / 2, rad = Math.hypot(w, h) * 0.55;
+    const g = ctx.createRadialGradient(cx, cy, rad * 0.35, cx, cy, rad);
+    g.addColorStop(0, 'rgba(10,12,16,0)');
+    g.addColorStop(1, 'rgba(10,12,16,0.58)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+  }
+  ctx.restore();
+}
+
+function drawPanelImage(ctx, p, editing) {
+  const cell = p.cell;
+  const im = cell.imgId ? imgCache.get(cell.imgId) : null;
+  if (!p.foreground) { ctx.fillStyle = cell.bg || S.page.bg; ctx.fillRect(p.x,p.y,p.w,p.h); }
+  if (!im?.naturalWidth) {
+    if (!editing) return;
+    ctx.save();
+    ctx.fillStyle = '#f4f4f4';
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.strokeStyle = '#dddddd';
+    ctx.lineWidth = S.border.w > 0 ? S.border.w * 0.6 : 0.3;
+    const step = Math.max(4, Math.min(p.w, p.h) / 8);
+    ctx.beginPath();
+    for (let x = p.x - p.h; x < p.x + p.w; x += step) {
+      ctx.moveTo(x, p.y); ctx.lineTo(x + p.h, p.y + p.h);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#b9b9b9';
+    ctx.font = (Math.min(p.w, p.h) * 0.11) + 'px ' + DEFAULT_FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('放图片', p.x + p.w / 2, p.y + p.h / 2);
+    ctx.restore();
+    return;
+  }
+  if (cell.bg) { ctx.fillStyle = cell.bg; ctx.fillRect(p.x, p.y, p.w, p.h); }
+  const b = imageBox(p, im);
+  if (!b) return;
+  ctx.save();
+  if (cell.mask?.nodes?.length >= 3) ctx.clip(imageMaskPath(cell.mask,b), 'evenodd');
+  const flt = PANEL_FILTERS[cell.filter || 'none'];
+  if (flt && flt !== 'none' && 'filter' in ctx) ctx.filter = flt;
+  ctx.translate(b.x, b.y);
+  ctx.scale(b.dir, 1);
+  ctx.drawImage(im, -b.w / 2, -b.h / 2, b.w, b.h);
+  ctx.filter = 'none';
+  ctx.restore();
+}
+
+function drawScene(ctx, editing = false) {
+  ctx.save();
+  ctx.fillStyle = S.page.bg;
+  ctx.fillRect(0, 0, S.page.w, S.page.h);
+  for (const p of computePanels()) {
+    ctx.save();
+    ctx.clip(framePath(p));
+    drawPanelImage(ctx, p, editing);
+    drawPanelTone(ctx, p);
+    ctx.restore();
+    if (!p.cell.noBorder && S.border.w > 0) {
+      ctx.save();
+      ctx.strokeStyle = S.border.color;
+      ctx.lineWidth = S.border.w;
+      ctx.lineJoin = 'round';
+      ctx.stroke(framePath(p));
+      ctx.restore();
+    }
+  }
+  for (const p of foregrounds()) drawPanelImage(ctx,p,editing);
+  for (const el of S.elements) drawElement(ctx, el);
+  ctx.restore();
+}
+
+function drawGuides(ctx) {
+  const { margins, page } = S;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(91,157,255,.55)';
+  ctx.lineWidth = 0.35 / view.zoom;
+  ctx.setLineDash([2 / view.zoom, 2 / view.zoom]);
+  ctx.strokeRect(margins.l, margins.t, page.w - margins.l - margins.r, page.h - margins.t - margins.b);
+  ctx.restore();
+}
+
+function toElLocal(p, el) {
+  if (!el.rot) return p;
+  const cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+  const a = (-el.rot * Math.PI) / 180;
+  const c = Math.cos(a), s = Math.sin(a);
+  const dx = p.x - cx, dy = p.y - cy;
+  return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+}
+function fromElLocal(p, el) {
+  if (!el.rot) return p;
+  const cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+  const a = (el.rot * Math.PI) / 180;
+  const c = Math.cos(a), s = Math.sin(a);
+  const dx = p.x - cx, dy = p.y - cy;
+  return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+}
+
+function drawSelection(ctx) {
+  const z = view.zoom;
+  ctx.save();
+  if (sel && sel.kind === 'panel') {
+    const p = panelAt(sel.r, sel.c);
+    if (p) {
+      ctx.strokeStyle = '#5b9dff'; ctx.lineWidth = 1.6 / z;
+      ctx.stroke(framePath(p));
+      if (p.r === -1) {
+        const pts = p.points;
+        ctx.fillStyle = '#38e8d2';
+        ctx.strokeStyle = '#0c2b28';
+        ctx.lineWidth = 1 / z;
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i], b = pts[(i + 1) % pts.length];
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          ctx.beginPath(); ctx.arc(mx, my, 3 / z, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = '#a3fff2';
+        const vsize = 6.5 / z;
+        for (const q of pts) {
+          ctx.fillRect(q.x - vsize / 2, q.y - vsize / 2, vsize, vsize);
+          ctx.strokeRect(q.x - vsize / 2, q.y - vsize / 2, vsize, vsize);
+        }
+      }
+    }
+  }
+  if (hoverEdge && (tool === 'select' || tool === 'frame' || drag?.kind === 'edge')) {
+    ctx.save();
+    ctx.strokeStyle = '#38e8d2';
+    ctx.lineWidth = 2.8 / z;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hoverEdge.a.x, hoverEdge.a.y);
+    ctx.lineTo(hoverEdge.b.x, hoverEdge.b.y);
+    ctx.stroke();
+    if (drag?.kind === 'edge') {
+      const sp = selectedPanel();
+      if (sp && !sp.foreground) {
+        const info = panelPixelInfo(sp);
+        const label = `${info.pxW}×${info.pxH} px · ${info.ratio.label}`;
+        const mx = (hoverEdge.a.x + hoverEdge.b.x) / 2, my = (hoverEdge.a.y + hoverEdge.b.y) / 2;
+        ctx.font = `600 ${11 / z}px "Segoe UI","Microsoft YaHei",sans-serif`;
+        const tw = ctx.measureText(label).width + 10 / z;
+        const th = 18 / z;
+        const bx = clamp(mx - tw / 2, 2, S.page.w - tw - 2);
+        const by = clamp(my - th - 6 / z, 2, S.page.h - th - 2);
+        ctx.fillStyle = 'rgba(17,20,26,.9)';
+        ctx.strokeStyle = '#38e8d2';
+        ctx.lineWidth = 1 / z;
+        ctx.beginPath(); roundRect(ctx, bx, by, tw, th, 4 / z); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#a3fff2';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + tw / 2, by + th / 2);
+      }
+    }
+    ctx.restore();
+  }
+  const el = getSelEl();
+  if (el) {
+    const hs = 6 / z;
+    ctx.save();
+    if (el.rot) {
+      const cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+      ctx.translate(cx, cy); ctx.rotate((el.rot * Math.PI) / 180); ctx.translate(-cx, -cy);
+    }
+    ctx.strokeStyle = el.type === 'fx' ? '#d48cff' : '#ffb454';
+    ctx.lineWidth = 1.4 / z;
+    ctx.setLineDash([3 / z, 2 / z]);
+    ctx.strokeRect(el.x, el.y, el.w, el.h);
+    ctx.setLineDash([]);
+    const pts = [
+      [el.x, el.y], [el.x + el.w, el.y],
+      [el.x, el.y + el.h], [el.x + el.w, el.y + el.h]
+    ];
+    ctx.fillStyle = el.type === 'fx' ? '#d48cff' : '#ffb454';
+    for (const [hx, hy] of pts) ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+    ctx.restore();
+    if (el.tail && el.shape !== 'none') {
+      ctx.beginPath();
+      ctx.arc(el.tail.x, el.tail.y, hs * 0.85, 0, Math.PI * 2);
+      ctx.fillStyle = '#5b9dff'; ctx.fill();
+    }
+    if (el.type === 'fx' && el.fxKind === 'focus' && el.focusPt) {
+      ctx.beginPath();
+      ctx.arc(el.focusPt.x, el.focusPt.y, hs * 0.9, 0, Math.PI * 2);
+      ctx.fillStyle = '#38e8d2'; ctx.fill();
+      ctx.strokeStyle = '#0c2b28'; ctx.lineWidth = 1.2 / z; ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawSnapLines(ctx) {
+  if (!snapLines.length) return;
+  const z = view.zoom;
+  ctx.save();
+  ctx.lineWidth = 1.1 / z;
+  ctx.font = `600 ${10 / z}px "Segoe UI","Microsoft YaHei",sans-serif`;
+  ctx.textBaseline = 'middle';
+  for (const s of snapLines) {
+    const isRatio = s.kind === 'ratio';
+    const col = isRatio ? '#ff5c8a' : '#38e8d2';
+    ctx.strokeStyle = col;
+    ctx.setLineDash(isRatio ? [5 / z, 3 / z] : [3 / z, 2.5 / z]);
+    ctx.beginPath();
+    if (s.axis === 'x') { ctx.moveTo(s.pos, -10); ctx.lineTo(s.pos, S.page.h + 10); }
+    else { ctx.moveTo(-10, s.pos); ctx.lineTo(S.page.w + 10, s.pos); }
+    ctx.stroke();
+    if (s.label) {
+      ctx.setLineDash([]);
+      const tw = ctx.measureText(s.label).width + 7 / z;
+      const th = 14 / z;
+      const bx = s.axis === 'x' ? clamp(s.pos - tw / 2, 1, S.page.w - tw - 1) : 2;
+      const by = s.axis === 'x' ? 2 : clamp(s.pos - th / 2, 1, S.page.h - th - 1);
+      ctx.fillStyle = isRatio ? 'rgba(60,14,32,.92)' : 'rgba(12,34,34,.92)';
+      ctx.beginPath(); roundRect(ctx, bx, by, tw, th, 3 / z); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 0.8 / z; ctx.stroke();
+      ctx.fillStyle = isRatio ? '#ffd6e4' : '#a3fff2';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.label, bx + tw / 2, by + th / 2);
+      ctx.lineWidth = 1.1 / z;
+    }
+  }
+  ctx.restore();
+}
+
+function render() {
+  const dpr = window.devicePixelRatio || 1;
+  const cw = stage.clientWidth, chh = stage.clientHeight;
+  const W = Math.max(1, Math.round(cw * dpr)), H = Math.max(1, Math.round(chh * dpr));
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W; canvas.height = H;
+    canvas.style.width = cw + 'px'; canvas.style.height = chh + 'px';
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#17191d';
+  ctx.fillRect(0, 0, cw, chh);
+  ctx.setTransform(dpr * view.zoom, 0, 0, dpr * view.zoom, dpr * view.ox, dpr * view.oy);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.55)';
+  ctx.shadowBlur = 22 / view.zoom;
+  ctx.shadowOffsetY = 5 / view.zoom;
+  ctx.fillStyle = S.page.bg;
+  ctx.fillRect(0, 0, S.page.w, S.page.h);
+  ctx.restore();
+  drawScene(ctx, true);
+  drawGuides(ctx);
+  drawSnapLines(ctx);
+  drawSelection(ctx);
+  drawMaskDraft(ctx);
+  drawFrameDraft(ctx);
+}
+
+/* ------------------------------------------------------------- 坐标变换 */
+function toPage(ev) {
+  const r = canvas.getBoundingClientRect();
+  return { x: ((ev.clientX - r.left) - view.ox) / view.zoom, y: ((ev.clientY - r.top) - view.oy) / view.zoom };
+}
+function fitView() {
+  const cw = stage.clientWidth, chh = stage.clientHeight;
+  const z = Math.min((cw - 70) / S.page.w, (chh - 70) / S.page.h);
+  view.zoom = clamp(z, 0.05, 8);
+  view.ox = (cw - S.page.w * view.zoom) / 2;
+  view.oy = (chh - S.page.h * view.zoom) / 2;
+  $('#zoomLabel').textContent = Math.round(view.zoom * 100) + '%';
+  render();
+}
+function setZoom(z, anchor) {
+  const cw = stage.clientWidth, chh = stage.clientHeight;
+  const ax = anchor ? anchor.x : cw / 2, ay = anchor ? anchor.y : chh / 2;
+  const px = (ax - view.ox) / view.zoom, py = (ay - view.oy) / view.zoom;
+  view.zoom = clamp(z, 0.05, 8);
+  view.ox = ax - px * view.zoom;
+  view.oy = ay - py * view.zoom;
+  $('#zoomLabel').textContent = Math.round(view.zoom * 100) + '%';
+  render();
+}
+
+/* --------------------------------------------------------------- 命中 */
+function hitElement(p) {
+  for (let i = S.elements.length - 1; i >= 0; i--) {
+    const e = S.elements[i];
+    const lp = toElLocal(p, e);
+    if (lp.x >= e.x && lp.x <= e.x + e.w && lp.y >= e.y && lp.y <= e.y + e.h) return e;
+  }
+  return null;
+}
+const hitCtx = document.createElement('canvas').getContext('2d');
+function imageContains(q,p) {
+  const b=imageBox(q);
+  return b && Math.abs(p.x-b.x)<=b.w/2 && Math.abs(p.y-b.y)<=b.h/2;
+}
+function hitPanel(p, includeForeground = true, forMask = false) {
+  const ps = includeForeground ? [...computePanels(), ...foregrounds()] : computePanels();
+  for (let i = ps.length - 1; i >= 0; i--) {
+    const q = ps[i];
+    if (q.foreground) {
+      if (imageContains(q,p) && (forMask || !q.cell.mask || hitCtx.isPointInPath(imageMaskPath(q.cell.mask,imageBox(q)),p.x,p.y,'evenodd'))) return q;
+    } else if (hitCtx.isPointInPath(framePath(q),p.x,p.y)) return q;
+  }
+  return null;
+}
+function hitHandle(p) {
+  const el = getSelEl();
+  if (!el) return null;
+  const hs = 8 / view.zoom;
+  if (el.tail && el.shape !== 'none' && Math.hypot(p.x - el.tail.x, p.y - el.tail.y) < hs) return 'tail';
+  if (el.type === 'fx' && el.fxKind === 'focus' && el.focusPt && Math.hypot(p.x - el.focusPt.x, p.y - el.focusPt.y) < hs) return 'focusPt';
+  const lp = toElLocal(p, el);
+  const cs = {
+    nw: [el.x, el.y], ne: [el.x + el.w, el.y],
+    sw: [el.x, el.y + el.h], se: [el.x + el.w, el.y + el.h]
+  };
+  for (const k in cs) {
+    if (Math.hypot(lp.x - cs[k][0], lp.y - cs[k][1]) < hs) return k;
+  }
+  return null;
+}
+
+function hitSelectedVertex(p) {
+  const active = selectedPanel();
+  if (active?.r !== -1) return -1;
+  return active.points.findIndex(q => Math.hypot(p.x - q.x, p.y - q.y) < 9 / view.zoom);
+}
+
+function computeSnap(el, rawX, rawY, disable, axis) {
+  snapLines = [];
+  if (disable) return { x: rawX, y: rawY };
+  const thr = snapThr();
+  const T = buildSnapTargets({ skipElId: el.id });
+  let nx = rawX, ny = rawY;
+  if (axis !== 'y') {
+    const sx = snapSpan(rawX, el.w, T.xs, thr);
+    if (sx.line) { nx += sx.delta; snapLines.push({ axis: 'x', ...sx.line }); }
+  }
+  if (axis !== 'x') {
+    const sy = snapSpan(rawY, el.h, T.ys, thr);
+    if (sy.line) { ny += sy.delta; snapLines.push({ axis: 'y', ...sy.line }); }
+  }
+  return { x: nx, y: ny };
+}
+
+/* --------------------------------------------------------------- 交互 */
+let renderFrame = 0;
+function scheduleRender() {
+  if (!renderFrame) renderFrame = requestAnimationFrame(() => { renderFrame = 0; render(); });
+}
+
+function onDown(ev) {
+  if (ev.button === 2) return;
+  closeInlineEditor(true);
+  canvas.setPointerCapture(ev.pointerId);
+  const p = toPage(ev);
+  if (ev.button === 1 || (ev.shiftKey && ev.altKey && tool !== 'frame')) {
+    drag = { kind: 'pan', sx: ev.clientX, sy: ev.clientY, ox: view.ox, oy: view.oy, snap: null };
+    return;
+  }
+  if (isMaskTool()) { maskDown(p); return; }
+  const snap = dump();
+  if (tool === 'frame' || tool === 'poly') { frameGesture(p,ev,snap); return; }
+  if (tool === 'balloon' || tool === 'text' || tool === 'fx') {
+    const el = tool === 'balloon' ? makeBalloon(p.x, p.y) : (tool === 'fx' ? makeFx(p.x, p.y) : makeText(p.x, p.y));
+    S.elements.push(el);
+    sel = { kind: 'el', id: el.id };
+    drag = { kind: 'create', id: el.id, x0: p.x, y0: p.y, snap };
+    showTab('element'); render();
+    return;
+  }
+
+  const h = hitHandle(p);
+  if (h) {
+    const el = getSelEl();
+    if (h === 'tail') drag = { kind: 'tail', id: el.id, snap };
+    else if (h === 'focusPt') drag = { kind: 'focusPt', id: el.id, snap };
+    else drag = { kind: 'resize', id: el.id, corner: h, x0: p.x, y0: p.y, box: { x: el.x, y: el.y, w: el.w, h: el.h, rot: el.rot || 0 }, snap };
+    return;
+  }
+  const el = hitElement(p);
+  if (el) {
+    sel = { kind: 'el', id: el.id };
+    drag = { kind: 'move', id: el.id, x0: p.x, y0: p.y, box: { x: el.x, y: el.y }, tail: el.tail && {...el.tail}, focusPt: el.focusPt && {...el.focusPt}, snap };
+    showTab('element'); render();
+    return;
+  }
+  const fg = hitForeground(p);
+  if (fg) {
+    sel = { kind: 'panel', r: fg.r, c: fg.c };
+    startFrameMove(fg, p, snap);
+    showTab('element'); render();
+    return;
+  }
+  const vi = hitSelectedVertex(p);
+  if (vi >= 0) {
+    const active = selectedPanel();
+    drag = { kind: 'frameVertex', cell: active.cell, frameIdx: active.c, index: vi, orig: { ...active.points[vi] }, start: p, snap };
+    return;
+  }
+  const edge = hitPanelEdge(p);
+  if (edge) {
+    startEdgeDrag(edge, p, snap);
+    return;
+  }
+  const q = hitPanel(p, false);
+  if (q) {
+    sel = { kind: 'panel', r: q.r, c: q.c };
+    if (q.r === -1 && ((!panImgMode && !ev.altKey) || !q.cell.imgId)) {
+      startFrameMove(q, p, snap);
+    } else {
+      drag = { kind: 'img', cell: q.cell, x0: p.x, y0: p.y, ox: q.cell.ox || 0, oy: q.cell.oy || 0, snap };
+    }
+    showTab('element'); render();
+    return;
+  }
+  sel = null;
+  drag = { kind: 'pan', sx: ev.clientX, sy: ev.clientY, ox: view.ox, oy: view.oy, snap };
+  refreshAll();
+}
+
+function onMove(ev) {
+  const p = toPage(ev);
+  if (isMaskTool() && (!drag || drag.kind.startsWith('mask'))) { maskMove(p); return; }
+  if (tool === 'poly' && !drag) { polygonHover=p; scheduleRender(); return; }
+  if (!drag) {
+    if (tool === 'select' || tool === 'frame') {
+      let nextEdge = null;
+      const onVert = hitSelectedVertex(p) >= 0;
+      const blocked = tool === 'select' ? (hitHandle(p) || hitElement(p) || hitForeground(p) || onVert) : onVert;
+      if (!blocked) nextEdge = hitPanelEdge(p);
+      stage.style.cursor = onVert ? 'crosshair' : (nextEdge ? nextEdge.cursor : (tool === 'select' ? 'default' : 'crosshair'));
+      const changed = (!!nextEdge !== !!hoverEdge) || (nextEdge && hoverEdge && (nextEdge.kind !== hoverEdge.kind || Math.abs(nextEdge.a.x - hoverEdge.a.x) > 0.01 || Math.abs(nextEdge.a.y - hoverEdge.a.y) > 0.01));
+      hoverEdge = nextEdge;
+      if (changed) scheduleRender();
+    }
+    return;
+  }
+  if (drag.kind === 'edge') { edgeMove(p, ev); return; }
+  if (drag.kind.startsWith('frame')) { frameMove(p,ev); return; }
+  if (drag.kind === 'pan') {
+    view.ox = drag.ox + (ev.clientX - drag.sx);
+    view.oy = drag.oy + (ev.clientY - drag.sy);
+    render();
+    return;
+  }
+  if (drag.kind === 'img') {
+    const cell = drag.cell;
+    if (cell) {
+      cell.ox = drag.ox + (p.x - drag.x0);
+      cell.oy = drag.oy + (p.y - drag.y0);
+      render();
+    }
+    return;
+  }
+  const el = S.elements.find(e => e.id === drag.id);
+  if (!el) return;
+  if (drag.kind === 'move') {
+    let mdx = p.x - drag.x0, mdy = p.y - drag.y0;
+    let axis = null;
+    if (ev.shiftKey) { const lk = lockAxis(mdx, mdy, true); mdx = lk.dx; mdy = lk.dy; axis = lk.axis; }
+    const sn = computeSnap(el, drag.box.x + mdx, drag.box.y + mdy, !isSnapOn(ev), axis);
+    const dx = sn.x - drag.box.x, dy = sn.y - drag.box.y;
+    el.x = sn.x;
+    el.y = sn.y;
+    if (drag.tail) el.tail = { x: drag.tail.x + dx, y: drag.tail.y + dy };
+    if (drag.focusPt) el.focusPt = { x: drag.focusPt.x + dx, y: drag.focusPt.y + dy };
+  } else if (drag.kind === 'tail') {
+    el.tail = { x: p.x, y: p.y };
+  } else if (drag.kind === 'focusPt') {
+    el.focusPt = { x: p.x, y: p.y };
+  } else if (drag.kind === 'resize') {
+    const b = drag.box;
+    const l0 = toElLocal({ x: drag.x0, y: drag.y0 }, b);
+    const lp = toElLocal(p, b);
+    const dx = lp.x - l0.x, dy = lp.y - l0.y;
+    let x = b.x, y = b.y, w = b.w, hh = b.h;
+    if (drag.corner.indexOf('w') >= 0) { x = b.x + dx; w = b.w - dx; }
+    if (drag.corner.indexOf('e') >= 0) { w = b.w + dx; }
+    if (drag.corner.indexOf('n') >= 0) { y = b.y + dy; hh = b.h - dy; }
+    if (drag.corner.indexOf('s') >= 0) { hh = b.h + dy; }
+    w = Math.max(4, w); hh = Math.max(4, hh);
+    if (drag.corner.indexOf('w') >= 0) x = b.x + b.w - w;
+    if (drag.corner.indexOf('n') >= 0) y = b.y + b.h - hh;
+    if (b.rot) {
+      const fixLocal = {
+        x: drag.corner.indexOf('w') >= 0 ? b.x + b.w : b.x,
+        y: drag.corner.indexOf('n') >= 0 ? b.y + b.h : b.y
+      };
+      const fixPage = fromElLocal(fixLocal, b);
+      const next = { x, y, w, h: hh, rot: b.rot };
+      const curFixLocal = {
+        x: drag.corner.indexOf('w') >= 0 ? x + w : x,
+        y: drag.corner.indexOf('n') >= 0 ? y + hh : y
+      };
+      const curFixPage = fromElLocal(curFixLocal, next);
+      x += fixPage.x - curFixPage.x;
+      y += fixPage.y - curFixPage.y;
+    }
+    el.x = x; el.y = y; el.w = w; el.h = hh;
+  } else if (drag.kind === 'create') {
+    const x = Math.min(drag.x0, p.x), y = Math.min(drag.y0, p.y);
+    const w = Math.abs(p.x - drag.x0), hh = Math.abs(p.y - drag.y0);
+    if (w > 3 && hh > 3) {
+      el.x = x; el.y = y; el.w = w; el.h = hh;
+      if (el.type === 'fx' && el.focusPt) el.focusPt = { x: x + w / 2, y: y + hh / 2 };
+    }
+  }
+  render();
+}
+
+function onUp(ev) {
+  snapLines = [];
+  if (!drag) return;
+  const cancelled = ev.type === 'pointercancel';
+  if (drag.kind.startsWith('mask')) { maskUp(cancelled); return; }
+  const snap = drag.snap;
+  if (drag.kind === 'edge') hoverEdge = null;
+  if (cancelled && snap) { restoreSnap(snap); drag = null; sel = null; refreshAll(); return; }
+  if (drag.kind==='frameRect') {
+    const {start:a,end:b}=drag;drag=null;
+    if (Math.abs(a.x-b.x)>3 && Math.abs(a.y-b.y)>3) addFreeFrame(rectPoints(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(a.x-b.x),Math.abs(a.y-b.y)),snap);
+    else render();
+    return;
+  }
+  if (drag.kind === 'create') {
+    const el = S.elements.find(e => e.id === drag.id);
+    if (el && (el.w < 6 || el.h < 6)) {   // 单击：用默认尺寸
+      el.w = el.type === 'fx' ? 76 : (el.type === 'balloon' ? 34 : 30);
+      el.h = el.type === 'fx' ? 60 : (el.type === 'balloon' ? 26 : 14);
+      el.x = drag.x0 - el.w / 2; el.y = drag.y0 - el.h / 2;
+      if (el.type === 'fx') el.focusPt = { x: drag.x0, y: drag.y0 };
+    }
+  }
+  if (snap) pushSnap(snap);
+  drag = null;
+  refreshAll();
+}
+
+/* ----------------------------------------------------- 画布双击就地编辑 */
+let inlineState = null;
+function openInlineEditor(el) {
+  if (!el || el.type === 'fx') return;
+  const box = $('#inlineEditor');
+  const ta = $('#inlineInput');
+  inlineState = { id: el.id, snap: dump() };
+  ta.value = el.text || '';
+  const px = clamp(view.ox + (el.x + el.w / 2) * view.zoom - 115, 10, Math.max(10, stage.clientWidth - 240));
+  const py = clamp(view.oy + el.y * view.zoom - 10, 10, Math.max(10, stage.clientHeight - 125));
+  box.style.left = px + 'px';
+  box.style.top = py + 'px';
+  box.hidden = false;
+  ta.focus();
+  ta.select();
+}
+function closeInlineEditor(commit = true) {
+  const box = $('#inlineEditor');
+  if (!inlineState || box.hidden) { inlineState = null; return; }
+  const st = inlineState;
+  inlineState = null;
+  box.hidden = true;
+  if (!commit) {
+    restoreSnap(st.snap);
+    sel = { kind: 'el', id: st.id };
+    refreshAll();
+    return;
+  }
+  pushSnap(st.snap);
+  refreshAll();
+}
+$('#inlineInput').addEventListener('input', () => {
+  if (!inlineState) return;
+  const el = S.elements.find(e => e.id === inlineState.id);
+  if (!el) return;
+  el.text = $('#inlineInput').value;
+  render();
+  const sideTa = $('#tabBody textarea[data-k="text"]');
+  if (sideTa) sideTa.value = el.text;
+});
+$('#inlineInput').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); closeInlineEditor(true); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeInlineEditor(false); }
+});
+$('#inlineOk').onclick = () => closeInlineEditor(true);
+
+canvas.addEventListener('pointerdown', onDown);
+canvas.addEventListener('pointermove', onMove);
+canvas.addEventListener('pointerup', onUp);
+canvas.addEventListener('pointercancel', onUp);
+canvas.addEventListener('dblclick', ev => {
+  if (tool !== 'select') return;
+  const el = hitElement(toPage(ev));
+  if (!el) return;
+  sel = { kind: 'el', id: el.id };
+  tab = 'element';
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'element'));
+  renderSidebar();
+  if (el.type !== 'fx') openInlineEditor(el);
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  const f = Math.exp(-e.deltaY * 0.0016);
+  setZoom(view.zoom * f, { x: e.clientX - r.left, y: e.clientY - r.top });
+}, { passive: false });
+
+let nudgeTimer = null, nudgeKey = null;
+function nudgeSelection(dx, dy) {
+  if (!sel) return false;
+  const key = sel.kind === 'el' ? 'el:' + sel.id : `p:${sel.r}:${sel.c}`;
+  const needPush = nudgeKey !== key || !nudgeTimer;
+  const before = needPush ? dump() : null;
+  if (sel.kind === 'el') {
+    const el = getSelEl();
+    if (!el) return false;
+    el.x += dx; el.y += dy;
+    if (el.tail) { el.tail.x += dx; el.tail.y += dy; }
+    if (el.focusPt) { el.focusPt.x += dx; el.focusPt.y += dy; }
+  } else if (sel.kind === 'panel') {
+    const p = panelAt(sel.r, sel.c);
+    if (!p) return false;
+    if (p.r < 0) {
+      p.cell.points = p.cell.points.map(q => ({ x: q.x + dx, y: q.y + dy }));
+    } else if (p.cell.imgId) {
+      p.cell.ox = (p.cell.ox || 0) + dx;
+      p.cell.oy = (p.cell.oy || 0) + dy;
+    } else {
+      toast('规则网格请先点「转为自由分镜」再移动位置');
+      return false;
+    }
+  }
+  if (needPush) { pushSnap(before); nudgeKey = key; }
+  clearTimeout(nudgeTimer);
+  nudgeTimer = setTimeout(() => { nudgeTimer = null; nudgeKey = null; renderSidebar(); }, 500);
+  render();
+  return true;
+}
+
+window.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const step = e.shiftKey ? 5 : (e.altKey ? 0.1 : 0.5);
+    const dx = e.key === 'ArrowLeft' ? -step : (e.key === 'ArrowRight' ? step : 0);
+    const dy = e.key === 'ArrowUp' ? -step : (e.key === 'ArrowDown' ? step : 0);
+    if (sel) { e.preventDefault(); nudgeSelection(dx, dy); }
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !window.getSelection()?.toString() && sel) { e.preventDefault(); copySel(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x' && !window.getSelection()?.toString() && sel) { e.preventDefault(); cutSel(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && clipData) { e.preventDefault(); pasteSel(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSel(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); return; }
+  if (isMaskTool() && e.key === 'Escape') { e.preventDefault(); drag = null; cancelMask(); render(); return; }
+  if (isMaskTool() && e.key === 'Enter') { e.preventDefault(); if (maskDraft?.closed) applyMask(maskDraft.mode || 'keep'); else closeMask(); return; }
+  if (tool === 'pen' && maskDraft && (e.key === 'Backspace' || e.key === 'Delete')) {
+    e.preventDefault();
+    if (!maskDraft.closed) { maskDraft.nodes.pop(); updateMaskControls(); render(); }
+    return;
+  }
+  if (e.key === 'Escape' && tool==='poly') { polygonDraft=[];polygonHover=null;render();return; }
+  if (e.key === 'Enter' && tool==='poly') { e.preventDefault(); if (polygonDraft.length>=3) addFreeFrame(polygonDraft);return; }
+  if (e.key === 'Backspace' && tool==='poly') { e.preventDefault();polygonDraft.pop();render();return; }
+  if (e.key === 'f') { setTool('frame'); return; }
+  if (e.key === 'g') { setTool('poly'); return; }
+  if (e.key === 'l') { setTool('lasso'); return; }
+  if (e.key === 'p') { setTool('pen'); return; }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); return; }
+  if (e.key === 'v') { setTool('select'); }
+  if (e.key === 'b') { setTool('balloon'); }
+  if (e.key === 't') { setTool('text'); }
+  if (e.key === 'x') { setTool('fx'); }
+  if (e.key === 'Escape') { sel = null; refreshAll(); }
+});
+
+/* --------------------------------------------------------------- 元素 */
+function makeBalloon(x, y) {
+  return {
+    id: uid(), type: 'balloon', shape: 'ellipse',
+    x: x - 17, y: y - 13, w: 34, h: 26,
+    fill: '#ffffff', stroke: '#111111', strokeW: 0.55,
+    tail: null, pad: 2.4, rot: 0, autoSize: true, opacity: 1,
+    text: '台词', vertical: true, tcy: true, size: 3.2, lineHeight: 1.35, letterSpacing: 0,
+    color: '#111111', font: DEFAULT_FONT, bold: false,
+    outlineW: 0, outlineColor: '#ffffff', outline2W: 0, outline2Color: '#111111',
+    gradOn: false, color2: '#ff5500', gradAngle: 90,
+    shadowOn: false, shadowColor: '#000000', shadowDx: 0.8, shadowDy: 0.8, shadowBlur: 0,
+    fxMode: 'none', fxStrength: 0.55, backdrop: 'none', backdropPad: 1.8, align: 'center'
+  };
+}
+function makeText(x, y) {
+  return {
+    id: uid(), type: 'text',
+    x: x - 15, y: y - 7, w: 30, h: 14,
+    text: '文字', vertical: false, tcy: true, size: 4, lineHeight: 1.3, letterSpacing: 0,
+    color: '#111111', font: DEFAULT_FONT, bold: false, opacity: 1,
+    outlineW: 0, outlineColor: '#ffffff', outline2W: 0, outline2Color: '#111111',
+    gradOn: false, color2: '#ff5500', gradAngle: 90,
+    shadowOn: false, shadowColor: '#000000', shadowDx: 0.8, shadowDy: 0.8, shadowBlur: 0,
+    fxMode: 'none', fxStrength: 0.55, backdrop: 'none', backdropPad: 1.8,
+    align: 'center', valign: 'top', rot: 0, skew: 0, autoSize: false
+  };
+}
+function makeFx(x, y, fxKind = 'focus') {
+  return {
+    id: uid(), type: 'fx', fxKind,
+    x: x - 38, y: y - 30, w: 76, h: 60, rot: 0,
+    color: fxKind === 'sparkle' ? '#ffd95a' : '#111111',
+    opacity: 0.9, density: 48, innerR: 0.35, thickness: 0.55, angle: 0, seed: 1,
+    focusPt: { x, y }
+  };
+}
+function makeSfx() {
+  const b = hitPanelAtCenter();
+  const el = makeText(b.x, b.y);
+  el.text = 'ドン';
+  el.font = SFX_FONT; el.bold = true; el.size = 12;
+  el.outlineW = 0.8; el.outlineColor = '#ffffff';
+  el.color = '#111111'; el.vertical = true; el.rot = -8;
+  return el;
+}
+function hitPanelAtCenter() {
+  return { x: S.page.w / 2, y: S.page.h / 2 };
+}
+function applyTextPreset(el, key) {
+  const p = TEXT_PRESETS[key];
+  if (!el || !p || el.type === 'fx') return;
+  const snap = dump();
+  Object.assign(el, JSON.parse(JSON.stringify(p.patch)));
+  if (el.type === 'text' && el.shape === 'none') delete el.shape;
+  ensureWebFont(el.font, el.text);
+  pushSnap(snap); refreshAll();
+}
+function toggleBorderless(el) {
+  if (!el || el.type === 'fx') return;
+  const snap = dump();
+  if (el.type === 'balloon') {
+    el.type = 'text';
+    el.valign = 'center';
+    if (!el.backdrop || el.backdrop === 'none') el.backdrop = 'glow';
+    if (el.shape) el._prevShape = el.shape;
+    delete el.shape;
+  } else {
+    el.type = 'balloon';
+    el.shape = el._prevShape && el._prevShape !== 'none' ? el._prevShape : 'ellipse';
+    el.fill = el.fill || '#ffffff';
+    el.stroke = el.stroke || '#111111';
+    if (el.strokeW == null) el.strokeW = 0.55;
+    if (el.pad == null) el.pad = 2.4;
+    if (el.autoSize == null) el.autoSize = true;
+  }
+  pushSnap(snap); refreshAll();
+}
+function elOrder(action) {
+  const el = getSelEl();
+  if (!el) return;
+  const i = S.elements.indexOf(el);
+  if (i < 0) return;
+  const snap = dump();
+  if (action === 'top' && i < S.elements.length - 1) { S.elements.splice(i, 1); S.elements.push(el); }
+  else if (action === 'bottom' && i > 0) { S.elements.splice(i, 1); S.elements.unshift(el); }
+  else if (action === 'up' && i < S.elements.length - 1) [S.elements[i], S.elements[i + 1]] = [S.elements[i + 1], S.elements[i]];
+  else if (action === 'down' && i > 0) [S.elements[i], S.elements[i - 1]] = [S.elements[i - 1], S.elements[i]];
+  else return;
+  pushSnap(snap); refreshAll();
+}
+function deleteSel() {
+  if (selectedPanel()?.r < 0) { orderOrRemove('remove'); return; }
+  if (sel && sel.kind === 'el') {
+    const snap = dump();
+    S.elements = S.elements.filter(e => e.id !== sel.id);
+    sel = null; pushSnap(snap); refreshAll();
+  }
+}
+let clipData = null;
+function copySel() {
+  const el = getSelEl();
+  if (el) {
+    clipData = { kind: 'el', data: JSON.parse(JSON.stringify(el)), pasteCount: 0 };
+    renderSidebar();
+    toast('已复制' + (el.type === 'balloon' ? '气泡' : (el.type === 'fx' ? '特效层' : '文字框')) + '（Ctrl+V 粘贴）');
+    return true;
+  }
+  const p = selectedPanel();
+  if (p) {
+    const cellCopy = p.r >= 0
+      ? { ...p.cell, points: rectPoints(p.x, p.y, p.w, p.h) }
+      : structuredClone(p.cell);
+    delete cellCopy.w;
+    const imgAsset = cellCopy.imgId ? S.images.find(i => i.id === cellCopy.imgId) : null;
+    clipData = {
+      kind: 'panel',
+      foreground: p.r === -2,
+      data: structuredClone(cellCopy),
+      imgAsset: imgAsset ? { ...imgAsset } : null,
+      pasteCount: 0
+    };
+    renderSidebar();
+    toast('已复制' + (p.r === -2 ? '前景图层' : '分镜格') + '（Ctrl+V 粘贴）');
+    return true;
+  }
+  toast('请先选中文字框、气泡或分镜格');
+  return false;
+}
+function cutSel() {
+  if (!copySel()) return false;
+  if (sel?.kind === 'el' || selectedPanel()?.r < 0) {
+    deleteSel();
+    toast('已剪切（Ctrl+V 粘贴）');
+    return true;
+  }
+  toast('规则网格已复制到剪贴板（如需移除原格请先转为自由分镜）');
+  return true;
+}
+function pasteSel() {
+  if (!clipData) { toast('剪贴板为空，请先按 Ctrl+C 复制'); return false; }
+  const snap = dump();
+  clipData.pasteCount = (clipData.pasteCount || 0) + 1;
+  const rawOff = 6 * clipData.pasteCount;
+  if (clipData.kind === 'el') {
+    const c = JSON.parse(JSON.stringify(clipData.data));
+    c.id = uid();
+    let dx = rawOff, dy = rawOff;
+    if (c.x + dx + c.w > S.page.w && c.w <= S.page.w) dx = Math.max(-c.x + 4, S.page.w - c.w - c.x - 4);
+    if (c.y + dy + c.h > S.page.h && c.h <= S.page.h) dy = Math.max(-c.y + 4, S.page.h - c.h - c.y - 4);
+    c.x += dx; c.y += dy;
+    if (c.tail) { c.tail.x += dx; c.tail.y += dy; }
+    if (c.focusPt) { c.focusPt.x += dx; c.focusPt.y += dy; }
+    if (c.font) ensureWebFont(c.font, c.text);
+    S.elements.push(c);
+    sel = { kind: 'el', id: c.id };
+    tab = 'element';
+  } else if (clipData.kind === 'panel') {
+    if (clipData.imgAsset && !S.images.some(i => i.id === clipData.imgAsset.id)) {
+      const rec = { ...clipData.imgAsset };
+      S.images.push(rec);
+      if (!imgCache.has(rec.id)) {
+        const im = new Image();
+        im.onload = () => { imgCache.set(rec.id, im); render(); };
+        im.src = rec.url;
+      }
+    }
+    if (!clipData.foreground && !S.freeFrames) convertFrames();
+    const cell = structuredClone(clipData.data);
+    const xs = cell.points.map(q => q.x), ys = cell.points.map(q => q.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const w = maxX - minX, h = maxY - minY;
+    let dx = rawOff, dy = rawOff;
+    if (maxX + dx > S.page.w && w <= S.page.w) dx = Math.max(-minX + 4, S.page.w - maxX - 4);
+    if (maxY + dy > S.page.h && h <= S.page.h) dy = Math.max(-minY + 4, S.page.h - maxY - 4);
+    cell.points.forEach(q => { q.x += dx; q.y += dy; });
+    const list = clipData.foreground ? (S.foregrounds ||= []) : (S.freeFrames ||= []);
+    list.push(cell);
+    sel = { kind: 'panel', r: clipData.foreground ? -2 : -1, c: list.length - 1 };
+    tab = 'element';
+  }
+  pushSnap(snap); refreshAll();
+  toast('已粘贴');
+  return true;
+}
+
+function duplicateSel() {
+  const p=selectedPanel();
+  if (p) {
+    const snap=dump();
+    if (p.r >= 0) {
+      convertFrames();
+      const cur = selectedPanel();
+      if (!cur) return;
+      const cell = structuredClone(cur.cell);
+      cell.points.forEach(q=>{q.x+=5;q.y+=5});
+      S.freeFrames.push(cell);
+      selectPanel(frameBox(cell,-1,S.freeFrames.length-1));
+      pushSnap(snap);refreshAll();return;
+    }
+    const cell=structuredClone(p.cell), list=p.foreground?S.foregrounds:S.freeFrames;
+    cell.points.forEach(q=>{q.x+=5;q.y+=5});list.push(cell);selectPanel(frameBox(cell,p.r,list.length-1));pushSnap(snap);refreshAll();return;
+  }
+  const el = getSelEl();
+  if (!el) return;
+  const snap = dump();
+  const c = JSON.parse(JSON.stringify(el));
+  c.id = uid();
+  c.x += 6; c.y += 6;
+  if (c.tail) { c.tail.x += 6; c.tail.y += 6; }
+  if (c.focusPt) { c.focusPt.x += 6; c.focusPt.y += 6; }
+  S.elements.push(c);
+  sel = { kind: 'el', id: c.id };
+  pushSnap(snap); refreshAll();
+}
+
+/* ------------------------------------------------------------- 自动排版 */
+function autoBalance() {
+  const snap = dump();
+  const { page, margins, gutter, rows } = S;
+  const cw = Math.max(1, page.w - margins.l - margins.r);
+  const ch = Math.max(1, page.h - margins.t - margins.b);
+  rows.forEach(row => {
+    let sumA = 0;
+    const n = row.cells.length;
+    row.cells.forEach(c => {
+      const im = c.imgId ? imgCache.get(c.imgId) : null;
+      c.w = im ? (im.naturalWidth / im.naturalHeight) : (c.w || 1);
+      sumA += c.w;
+    });
+    row.h = (cw - Math.min(gutter, cw / n * .85) * (n - 1)) / Math.max(0.01, sumA);
+  });
+  const avail = ch - Math.min(gutter, ch / rows.length * .85) * (rows.length - 1);
+  const sumH = rows.reduce((a, r) => a + r.h, 0) || 1;
+  const k = avail / sumH;
+  rows.forEach(r => r.h = r.h * k);
+  pushSnap(snap);
+  refreshAll();
+  toast('已按图片比例重排行高，画面尽量不裁切');
+}
+
+/* --------------------------------------------------------------- 布局 */
+function addRow() {
+  const snap = dump();
+  S.rows.push({ h: 1, cells: [{ w: 1 }] });
+  pushSnap(snap); refreshAll();
+}
+function removeRow() {
+  if (S.rows.length <= 1) return;
+  const snap = dump();
+  S.rows.pop();
+  sel = null; pushSnap(snap); refreshAll();
+}
+function setCellCount(ri, n) {
+  const snap = dump();
+  const row = S.rows[ri];
+  if (!row) return;
+  while (row.cells.length > n) row.cells.pop();
+  while (row.cells.length < n) row.cells.push({ w: 1 });
+  pushSnap(snap); refreshAll();
+}
+const TEMPLATES = {
+  one: { name: '整页 1 格', rows: [{ h: 1, cells: [{ w: 1 }] }] },
+  two: { name: '上下 2 格', rows: [{ h: 1, cells: [{ w: 1 }] }, { h: 1, cells: [{ w: 1 }] }] },
+  twoL: { name: '左右 2 格', rows: [{ h: 1, cells: [{ w: 1 }, { w: 1 }] }] },
+  t3: { name: '三格（上1下2）', rows: [{ h: 1.1, cells: [{ w: 1 }] }, { h: 1, cells: [{ w: 1 }, { w: 1 }] }] },
+  t3v: { name: '三格（竖排）', rows: [{ h: 1, cells: [{ w: 1 }] }, { h: 1, cells: [{ w: 1 }] }, { h: 1, cells: [{ w: 1 }] }] },
+  t4: { name: '四格（田字）', rows: [{ h: 1, cells: [{ w: 1 }, { w: 1 }] }, { h: 1, cells: [{ w: 1 }, { w: 1 }] }] },
+  t5: { name: '五格（2+2+1）', rows: [{ h: 1, cells: [{ w: 1 }, { w: 1 }] }, { h: 1, cells: [{ w: 1 }, { w: 1 }] }, { h: 1, cells: [{ w: 1 }] }] },
+  t6: { name: '六格（3行×2）', rows: [{ h: 1, cells: [{ w: 1 }, { w: 1 }] }, { h: 1, cells: [{ w: 1 }, { w: 1 }] }, { h: 1, cells: [{ w: 1 }, { w: 1 }] }] },
+  wide: { name: '跨页横幅 2 格', rows: [{ h: 1, cells: [{ w: 3 }] }, { h: 1, cells: [{ w: 1 }, { w: 1 }] }] }
+};
+function applyTemplate(key) {
+  const t = TEMPLATES[key];
+  if (!t) return;
+  const snap = dump();
+  const images=panelOrder().map(p=>p.cell).filter(c=>c.imgId);
+  delete S.freeFrames;
+  S.rows = JSON.parse(JSON.stringify(t.rows));
+  panelOrder().forEach((p,i)=>{ if (images[i]) {const {points,w,noBorder,...props}=images[i];Object.assign(p.cell,props);} });
+  fillEmptyPanels();
+  sel = null;
+  pushSnap(snap);
+  refreshAll();
+}
+
+/* --------------------------------------------------------------- 图片 */
+function importFiles(files, onDone) {
+  const list = Array.from(files).filter(f => /^image\//.test(f.type));
+  if (!list.length) return;
+  const project = S;
+  const added = [];
+  let done = 0;
+  const finish = () => {
+    const images = added.filter(Boolean);
+    if (S !== project || !images.length) return;
+    const before = dump();
+    S.images.push(...images);
+    if (onDone) onDone(images.map(img => img.id)); else fillEmptyPanels();
+    pushSnap(before);
+    refreshAll();
+    toast('已导入 ' + images.length + ' 张图片');
+  };
+  const settle = () => { if (++done === list.length) finish(); };
+  list.forEach((file, index) => {
+    const reader = new FileReader();
+    reader.onerror = settle;
+    reader.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const id = uid();
+        imgCache.set(id, im);
+        added[index] = { id, name: file.name, url: reader.result, w: im.naturalWidth, h: im.naturalHeight };
+        settle();
+      };
+      im.onerror = settle;
+      im.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function fillEmptyPanels() {
+  const cells = panelOrder().map(p=>p.cell);
+  const empty = cells.filter(c=>!c.imgId);
+  const used = new Set([...cells,...(S.foregrounds || [])].map(c=>c.imgId).filter(Boolean));
+  const pool = S.images.filter(i => !used.has(i.id));
+  empty.forEach((cell, i) => { if (pool[i]) cell.imgId = pool[i].id; });
+}
+function fillAllSequential() {
+  const snap = dump();
+  const cells = panelOrder().map(p=>p.cell);
+  S.images.forEach((img, i) => {
+    if (cells[i]) placeImage(cells[i], img.id);
+  });
+  pushSnap(snap); refreshAll();
+  toast('已按顺序填入 ' + Math.min(cells.length, S.images.length) + ' 格');
+}
+function placeImage(cell, id) {
+  if (id !== cell.imgId) delete cell.mask;
+  cell.imgId = id; cell.zoom = 1; cell.ox = 0; cell.oy = 0;
+}
+function assignToSel(imgId) {
+  const cells=panelOrder().map(p=>p.cell);
+  const target=selectedPanel()?.cell || cells.find(c=>!c.imgId) || cells[0];
+  if (!target) { addForeground(imgId); return; }
+  const snap = dump();
+  placeImage(target, imgId);
+  pushSnap(snap); refreshAll();
+  toast('已放入选中格');
+}
+
+/* --------------------------------------------------------------- 导出 */
+function exportInfo() {
+  const m = S.exp.mode;
+  let pxPerMm, wpx, hpx;
+  if (m === 'width') {
+    pxPerMm = (S.exp.width || 2000) / S.page.w;
+  } else {
+    pxPerMm = (S.page.dpi || 300) / 25.4;
+  }
+  wpx = Math.round((S.page.w + S.exp.bleed * 2) * pxPerMm);
+  hpx = Math.round((S.page.h + S.exp.bleed * 2) * pxPerMm);
+  const effDpi = Math.round(pxPerMm * 25.4);
+  return { pxPerMm, wpx, hpx, effDpi };
+}
+function updateExpCard() {
+  const card = $('#expCard');
+  if (!card) return;
+  const info = exportInfo();
+  card.innerHTML = `<div>最终像素：<b>${info.wpx} × ${info.hpx}</b></div>` +
+    `<div class="mini" style="margin:4px 0 0">等效 ${info.effDpi} dpi · 页面 ${S.page.w}×${S.page.h} mm${S.exp.bleed ? ` · 含 ${S.exp.bleed}mm 出血` : ''}</div>`;
+}
+async function pngWithDensity(blob, pxPerMm) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const chunk = new Uint8Array(21);
+  const data = new DataView(chunk.buffer);
+  data.setUint32(0, 9);
+  chunk.set([112, 72, 89, 115], 4); // pHYs
+  data.setUint32(8, Math.round(pxPerMm * 1000));
+  data.setUint32(12, Math.round(pxPerMm * 1000));
+  chunk[16] = 1;
+  let crc = -1;
+  for (const byte of chunk.subarray(4, 17)) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  data.setUint32(17, ~crc);
+  const parts = [bytes.subarray(0, 33), chunk];
+  const source = new DataView(bytes.buffer);
+  for (let i = 33; i + 12 <= bytes.length;) {
+    const end = i + 12 + source.getUint32(i);
+    if (source.getUint32(i + 4) !== 0x70485973) parts.push(bytes.subarray(i, end));
+    i = end;
+  }
+  return new Blob(parts, { type: 'image/png' });
+}
+async function exportPNG() {
+  const { pxPerMm, wpx, hpx } = exportInfo();
+  if (wpx < 16 || hpx < 16) { toast('输出尺寸太小'); return; }
+  if (wpx * hpx > 90e6) { toast('输出超过 9000 万像素，先降低 DPI'); return; }
+  const needFonts = (S.elements || []).filter(e => e.font && WEB_FONTS[firstFontName(e.font)]);
+  if (needFonts.length) await Promise.all(needFonts.map(e => ensureWebFont(e.font, e.text, true)));
+  const c = document.createElement('canvas');
+  c.width = wpx; c.height = hpx;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  const bleed = S.exp.bleed;
+  ctx.setTransform(pxPerMm, 0, 0, pxPerMm, bleed * pxPerMm, bleed * pxPerMm);
+  ctx.fillStyle = S.page.bg;
+  ctx.fillRect(-bleed, -bleed, S.page.w + bleed * 2, S.page.h + bleed * 2);
+  drawScene(ctx);
+  c.toBlob(async b => {
+    if (!b) { toast('导出失败'); return; }
+    try { b = await pngWithDensity(b, pxPerMm); }
+    catch { toast('写入 PNG 分辨率失败'); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = 'manga-page-' + wpx + 'x' + hpx + '.png';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('已导出 ' + wpx + '×' + hpx + ' px');
+  }, 'image/png');
+}
+
+/* -------------------------------------------------------- 工程存读 */
+function saveProject() {
+  const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'manga-page-project.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('工程已保存（含图片，文件较大是正常的）');
+}
+function loadProject(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const data = JSON.parse(rd.result);
+      if (!data || !Array.isArray(data.rows) || !data.rows.length || !data.rows.every(row => Array.isArray(row?.cells) && row.cells.length) || !Array.isArray(data.images)) throw new Error('不是有效的漫画工程');
+      S = Object.assign(defaultState(), data);
+      cancelMask(); inlineState = null; $('#inlineEditor').hidden = true;
+      history = []; future = []; assets.clear(); fontAssets.clear(); imgCache.clear();
+      S.elements = S.elements || [];
+      S.customFonts = S.customFonts || [];
+      sel = null;
+      awaitFontsAndImages();
+      function awaitFontsAndImages() {
+        const fontTasks = [
+          ...S.customFonts.map(registerFontFace),
+          ...S.elements.filter(e => e.font && WEB_FONTS[firstFontName(e.font)]).map(e => ensureWebFont(e.font, e.text, true))
+        ];
+        let left = S.images.length;
+        const doneAll = () => Promise.all(fontTasks).then(() => { refreshAll(); fitView(); toast('工程已载入'); });
+        if (!left) { doneAll(); return; }
+        S.images.forEach(img => {
+          const im = new Image();
+          im.onload = im.onerror = () => {
+            if (im.naturalWidth) imgCache.set(img.id, im);
+            if (--left === 0) doneAll();
+          };
+          im.src = img.url;
+        });
+      }
+    } catch (err) {
+      toast('工程文件解析失败：' + err.message);
+    }
+  };
+  rd.readAsText(file);
+}
+
+/* ------------------------------------------------------------ 侧栏 UI */
+const fld = (label, inner, hint) =>
+  `<div class="fld"><span>${label}${hint ? `<em>${hint}</em>` : ''}</span>${inner}</div>`;
+function numInput(val, key, opts = {}) {
+  return `<input type="number" data-k="${key}" ${opts.t ? `data-t="${opts.t}"` : ''} ` +
+    `${opts.i != null ? `data-i="${opts.i}"` : ''} ${opts.j != null ? `data-j="${opts.j}"` : ''} ` +
+    `value="${val}" step="${opts.step || 0.1}" min="${opts.min != null ? opts.min : ''}" max="${opts.max != null ? opts.max : ''}">`;
+}
+
+function panelStats(p) {
+  const im = p.cell.imgId ? imgCache.get(p.cell.imgId) : null;
+  if (!im) return null;
+  const iw = im.naturalWidth, ih = im.naturalHeight;
+  const fit = p.cell.fit || 'cover';
+  const base = fit === 'cover' ? Math.max(p.w / iw, p.h / ih) : Math.min(p.w / iw, p.h / ih);
+  const s = base * (p.cell.zoom || 1);
+  const dw = iw * s, dh = ih * s;
+  const x = p.x + (p.w-dw)/2 + (p.cell.ox || 0), y = p.y + (p.h-dh)/2 + (p.cell.oy || 0);
+  const visibleW = Math.max(0,Math.min(p.x+p.w,x+dw)-Math.max(p.x,x));
+  const visibleH = Math.max(0,Math.min(p.y+p.h,y+dh)-Math.max(p.y,y));
+  const keep = clamp(visibleW * visibleH / (dw * dh), 0, 1);
+  return { ar: iw / ih, crop: Math.round((1 - keep) * 100), fit, dw, dh };
+}
+
+function buildLayoutTab() {
+  const p = S.page, m = S.margins;
+  let h = '';
+  h += `<h3 class="sec">页面</h3>`;
+  h += `<div class="row">
+    <select id="preset">
+      <option value="182,257">B5 日漫 182×257</option>
+      <option value="148,210">A5 148×210</option>
+      <option value="210,297">A4 210×297</option>
+      <option value="128,182">B6 128×182</option>
+      <option value="180,180">正方形 180×180</option>
+      <option value="91.44,300">条漫 1080px@300dpi</option>
+      <option value="custom">自定义…</option>
+    </select>
+  </div>`;
+  h += `<div class="grid2">
+    <div>${fld('宽 mm', numInput(p.w, 'w', { t: 'page' }))}</div>
+    <div>${fld('高 mm', numInput(p.h, 'h', { t: 'page' }))}</div>
+  </div>`;
+  h += `<div class="grid4">
+    ${fld('上', numInput(m.t, 't', { t: 'mar' }))}
+    ${fld('下', numInput(m.b, 'b', { t: 'mar' }))}
+    ${fld('左', numInput(m.l, 'l', { t: 'mar' }))}
+    ${fld('右', numInput(m.r, 'r', { t: 'mar' }))}
+  </div>
+  <div class="mini">页边距，单位 mm；内框里才是格子可用区。</div>`;
+  h += `<div class="grid2">
+    <div>${fld('格间距', numInput(S.gutter, 'gutter', { t: 'root' }))}</div>
+    <div>${fld('描边', numInput(S.border.w, 'borderW', { t: 'root', step: 0.05 }))}</div>
+  </div>`;
+  h += `<div class="row">
+    <label class="fld" style="flex:1;margin:0"><span>底色</span><input type="color" data-k="bg" data-t="page" value="${p.bg}"></label>
+    <label class="fld" style="flex:1;margin:0"><span>描边色</span><input type="color" data-k="borderColor" data-t="root" value="${S.border.color}"></label>
+  </div>`;
+
+  h += freeGallery();
+  h += `<h3 class="sec">规则网格模板</h3>`;
+  h += `<div class="row"><select id="tpl"><option value="">选择模板…</option>` +
+    Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('') +
+    `</select></div>`;
+  if (S.freeFrames) {
+    h += `<div class="row"><button data-act="autoFitAll" style="flex:1">⚡ 一键自适应填满全页</button></div>`;
+    h += `<div class="mini">可直接拖动自由分镜的四条边或顶点改大小；选中分格后可在右侧精确改像素/最简比例。</div>`;
+    return h;
+  }
+  h += `<div class="row"><button data-act="autoBalance" style="flex:1">⚡ 按图片比例自动铺满</button></div>`;
+  h += `<div class="mini">把每格填上图片后点一下：行高、格宽会按原图长宽比重算，尽量不裁画面。也可直接在画布上拖动分镜的边实时调整大小。</div>`;
+  h += `<div class="row"><button data-act="addRow" style="flex:1">＋ 添加一行</button><button data-act="delRow">－ 删除末行</button></div>`;
+
+  h += `<h3 class="sec">行 / 格</h3>`;
+  S.rows.forEach((row, ri) => {
+    h += `<div class="rowcard" style="flex-wrap:wrap">
+      <span class="idx">行 ${ri + 1}</span>
+      <input type="number" step="0.05" min="0.1" value="${(row.h || 1).toFixed(2)}" data-t="row" data-i="${ri}" data-k="h" title="行高权重">
+      <div class="cells">${row.cells.map((c, ci) =>
+        `<input type="number" step="0.05" min="0.1" value="${(c.w || 1).toFixed(2)}" data-t="cell" data-i="${ri}" data-j="${ci}" data-k="w" title="格宽权重">`
+      ).join('')}</div>
+      <span style="display:flex;gap:3px">
+        ${[1, 2, 3, 4].map(n => `<button data-act="cells" data-i="${ri}" data-n="${n}" style="padding:2px 6px;${row.cells.length === n ? 'border-color:#3b74d8;color:#9cc4ff' : ''}">${n}</button>`).join('')}
+      </span>
+    </div>`;
+  });
+  h += `<div class="mini">数字是相对权重：同一行里 1 / 2 表示左边窄、右边宽。改完立刻生效。</div>`;
+  return h;
+}
+
+function fontSelectHtml(curFont) {
+  const esc = s => String(s || '').replace(/"/g, '&quot;');
+  let found = false;
+  let opts = FONT_GROUPS.map(g =>
+    `<optgroup label="${g.group}">` +
+    g.items.map(it => {
+      const hit = it.value === curFont;
+      if (hit) found = true;
+      return `<option value="${esc(it.value)}" style="font-family:${esc(it.value)}" ${hit ? 'selected' : ''}>${it.label}</option>`;
+    }).join('') +
+    `</optgroup>`
+  ).join('');
+  if (S.customFonts?.length) {
+    opts += `<optgroup label="本地导入字体">` + S.customFonts.map(f => {
+      const val = `"${f.family}",${DEFAULT_FONT}`;
+      const hit = val === curFont;
+      if (hit) found = true;
+      return `<option value="${esc(val)}" style="font-family:${esc(val)}" ${hit ? 'selected' : ''}>${f.name}</option>`;
+    }).join('') + `</optgroup>`;
+  }
+  if (!found && curFont) {
+    opts += `<option value="${esc(curFont)}" selected>自定义：${curFont.slice(0, 22)}</option>`;
+  }
+  return `<select data-t="el" data-k="font">${opts}</select>`;
+}
+
+function buildElementTab() {
+  let h = '';
+  h += `<h3 class="sec">图片素材（${S.images.length}）</h3>`;
+  h += `<div class="row wrap"><button data-act="import">＋ 导入图片</button><button data-act="fillSeq">依次填入</button><button data-act="autoFitAll" title="填满空分镜并自适应适配图片">⚡ 一键自适应</button><button data-act="importForeground" title="导入透明 PNG，或对导入图片使用套索抠图">＋ 出框图</button></div>`;
+  if (S.freeFrames || S.foregrounds?.length) {
+    const layerList = (frames,label) => frames.map((p,i)=>`<button data-act="pickLayer" data-i="${p.r}" data-j="${p.c}" class="${sel?.kind==='panel' && sel.r===p.r && sel.c===p.c?'on':''}">${label} ${i+1}</button>`).join('');
+    h += `<h3 class="sec">图层</h3><div class="row wrap">${layerList(foregrounds(),'前景')}${S.freeFrames ? layerList(computePanels(),'分镜') : ''}</div>`;
+  }
+  if (S.images.length) {
+    h += `<div class="thumbwrap">`;
+    S.images.forEach(img => {
+      const ar = (img.w / img.h).toFixed(2);
+      h += `<div class="thumb" data-act="assign" data-id="${img.id}" title="${img.name}">
+        <img src="${img.url}" alt="">
+        <div class="cap">${img.w}×${img.h}<br>${ar}</div>
+      </div>`;
+    });
+    h += `</div>`;
+    h += `<div class="mini">点缩略图 → 放进选中的格子。也可以在画面上直接把图拖进格子（拖动 = 平移画面）。</div>`;
+  } else {
+    h += `<div class="mini">还没有图片。导入后会按顺序自动填进空格子。</div>`;
+  }
+
+  /* 选中格子的属性 */
+  if (sel && sel.kind === 'panel') {
+    const p = panelAt(sel.r, sel.c);
+    if (p) {
+      const cell = p.cell;
+      const st = panelStats(p);
+      h += p.r>=0 ? `<h3 class="sec">选中格 行${p.r + 1} · 第${p.c + 1}格</h3>
+        <div class="row wrap"><button data-act="copySel" title="Ctrl+C">复制格</button><button data-act="pasteSel" ${clipData ? '' : 'disabled'} title="Ctrl+V">粘贴</button><button data-act="dup" title="Ctrl+D">克隆</button></div>`
+      : `<h3 class="sec">${p.foreground?'出框前景':'自由分镜'} ${p.c+1}</h3>
+        <div class="row wrap"><button data-act="layerRaise">上移</button><button data-act="layerLower">下移</button><button data-act="copySel" title="Ctrl+C">复制</button><button data-act="pasteSel" ${clipData ? '' : 'disabled'} title="Ctrl+V">粘贴</button><button data-act="dup" title="Ctrl+D">克隆</button><button data-act="layerRemove" class="danger">删除</button>${!p.foreground?`<button data-act="frameBorder" class="${!cell.noBorder?'on':''}">边框</button>`:''}</div>`;
+      if (p.r===-1) h += `<div class="row wrap"><button data-act="editFrame" class="${tool==='frame'?'on':''}">编辑分镜顶点</button><button data-act="togglePanImg" class="${panImgMode?'on':''}" title="开启后拖自由分镜内部会平移图片而非移动格子">✋ 平移格内图片</button></div><div class="mini">拖动分镜内部可移动位置，拖边或角点改大小（按住 Shift 锁定水平/垂直；方向键微调）。</div>`;
+      if (!p.foreground) {
+      h += `<div class="row" style="gap:6px">
+        ${['cover', 'contain'].map(f => `<button data-act="fit" data-v="${f}" class="${(cell.fit || 'cover') === f ? 'on' : ''}" style="flex:1">${f === 'cover' ? '裁切填满' : '完整显示'}</button>`).join('')}
+        <button data-act="flip" class="${cell.flipX ? 'on' : ''}">⇋ 镜像</button>
+      </div>`;
+      if ((cell.fit || 'cover') === 'contain') {
+        h += `<div class="row"><label class="fld" style="flex:1;margin:0"><span>留白底色</span>
+          <input type="color" data-t="cell" data-i="${p.r}" data-j="${p.c}" data-k="bg" value="${cell.bg || '#ffffff'}"></label></div>`;
+      }
+      } else h += `<div class="row"><button data-act="flip" class="${cell.flipX ? 'on' : ''}">⇋ 镜像</button></div>`;
+      h += fld('缩放', `<input type="range" min="0.3" max="3" step="0.01" value="${cell.zoom || 1}" data-t="cell" data-i="${p.r}" data-j="${p.c}" data-k="zoom">`);
+      h += `<div class="grid2">
+        ${fld('水平偏移', numInput(cell.ox || 0, 'ox', { t: 'cell', i: p.r, j: p.c }))}
+        ${fld('垂直偏移', numInput(cell.oy || 0, 'oy', { t: 'cell', i: p.r, j: p.c }))}
+      </div>`;
+      if (st && !p.foreground) {
+        const cellAR = (p.w / p.h).toFixed(2);
+        h += `<div class="row"><span class="pill ${st.crop > 8 ? 'warn' : 'ok'}">原图比例 ${st.ar.toFixed(2)} · 格子 ${cellAR} · 裁掉 ${st.crop}%</span></div>`;
+      }
+      if (!p.foreground) {
+        const pinfo = panelPixelInfo(p);
+        h += `<div class="res-card">
+          <div class="res-head"><span>分镜分辨率</span><b>${pinfo.pxW} × ${pinfo.pxH} px</b><span class="pill ok">${pinfo.ratio.label}</span><button class="btn-xs" data-act="copyPanelRes">复制</button></div>
+          <div class="mini" style="margin:0 0 6px">物理 ${p.w.toFixed(1)}×${p.h.toFixed(1)} mm · AI 参考 ${pinfo.aiW}×${pinfo.aiH}</div>
+          <div class="ratio-row">
+            <input type="number" id="panelPxW" value="${pinfo.pxW}" step="1" min="32" max="12000" title="目标像素宽">
+            <span class="colon">×</span>
+            <input type="number" id="panelPxH" value="${pinfo.pxH}" step="1" min="32" max="12000" title="目标像素高">
+            <button class="btn-xs primary" data-act="applyPanelPx" style="flex:none">应用像素</button>
+          </div>
+          <div class="ratio-row">
+            <input type="number" id="panelRatioW" value="${pinfo.ratio.approx[0]}" step="1" min="1" max="999" title="最简比例宽">
+            <span class="colon">:</span>
+            <input type="number" id="panelRatioH" value="${pinfo.ratio.approx[1]}" step="1" min="1" max="999" title="最简比例高">
+            <button class="btn-xs" data-act="applyPanelRatio" style="flex:none">应用比例</button>
+          </div>
+          <div class="ratio-presets">
+            ${[[1,1],[4,3],[3,4],[3,2],[2,3],[16,9],[9,16],[21,9]].map(([rw,rh]) =>
+              `<button data-act="panelRatioPreset" data-v="${rw}:${rh}">${rw}:${rh}</button>`).join('')}
+          </div>
+          <div class="row wrap" style="margin-bottom:0">
+            <button class="btn-xs" data-act="fitImgToPanel" style="flex:1">⚡ 图片铺满本格</button>
+            <button class="btn-xs" data-act="fitPanelToImg" style="flex:1" ${cell.imgId ? '' : 'disabled'}>📐 格子适配图片</button>
+          </div>
+        </div>`;
+      }
+      if (cell.imgId) {
+        h += `<div class="grid2">
+          ${fld('画风滤镜', `<select data-t="cell" data-i="${p.r}" data-j="${p.c}" data-k="filter">
+            ${[['none','原图'],['bw','黑白漫'],['ink','墨线高对比'],['sepia','回忆杀'],['dream','柔光梦境']].map(([v,n])=>`<option value="${v}" ${(cell.filter||'none')===v?'selected':''}>${n}</option>`).join('')}
+          </select>`)}
+          ${!p.foreground ? fld('网点氛围', `<select data-t="cell" data-i="${p.r}" data-j="${p.c}" data-k="tone">
+            ${[['none','无'],['topDark','顶部黑渐变'],['bottomMist','底部白雾'],['vignette','暗角压边']].map(([v,n])=>`<option value="${v}" ${(cell.tone||'none')===v?'selected':''}>${n}</option>`).join('')}
+          </select>`) : '<div></div>'}
+        </div>`;
+        h += `<div class="row wrap"><button data-act="resetFrame">构图归位</button>${!p.foreground ? '<button data-act="frameLift" title="复制原图到框线上方，可继续用套索或钢笔抠角色">复制到出框层</button>' : ''}</div>`;
+        if (cell.mask) h += `<div class="row wrap"><span class="pill ok">${cell.mask.mode === 'hide' ? '隐藏内部' : '保留内部'}</span>
+          <button data-act="maskEdit">编辑路径</button><button data-act="maskRemove">移除遮罩</button></div>`;
+      }
+      if (!p.foreground) h += `<div class="row"><button data-act="clearImg" class="danger" style="flex:1">清空这格的图片</button></div>`;
+    }
+  }
+
+  /* 选中元素的属性 */
+  const el = getSelEl();
+  if (el && el.type === 'fx') {
+    h += `<h3 class="sec">漫感特效层</h3>`;
+    h += `<div class="row wrap">${[['focus','集中线'],['speed','速度线'],['gloom','阴郁线'],['sparkle','少女闪光'],['halftone','渐变网点']].map(([v,n])=>`<button data-act="fxKind" data-v="${v}" class="${(el.fxKind||'focus')===v?'on':''}">${n}</button>`).join('')}</div>`;
+    h += `<div class="row">
+      <label class="fld" style="flex:1;margin:0"><span>颜色</span><input type="color" data-t="el" data-k="color" value="${el.color || '#111111'}"></label>
+      <div style="flex:1">${fld('透明', `<input type="range" min="0.1" max="1" step="0.05" value="${el.opacity == null ? 0.9 : el.opacity}" data-t="el" data-k="opacity">`)}</div>
+    </div>`;
+    h += fld('密度', `<input type="range" min="10" max="120" step="2" value="${el.density || 48}" data-t="el" data-k="density">`);
+    h += fld('线粗 / 尺寸', `<input type="range" min="0.15" max="1.6" step="0.05" value="${el.thickness == null ? 0.55 : el.thickness}" data-t="el" data-k="thickness">`);
+    if (el.fxKind === 'focus') {
+      h += fld('中心留白', `<input type="range" min="0.08" max="0.8" step="0.02" value="${el.innerR == null ? 0.35 : el.innerR}" data-t="el" data-k="innerR">`);
+      h += `<div class="mini">拖动画布上的青色小圆点可移动集中线汇聚中心。</div>`;
+    } else if (el.fxKind === 'speed' || el.fxKind === 'halftone') {
+      h += fld('方向角度°', numInput(el.angle || 0, 'angle', { t: 'el', step: 5, min: -180, max: 180 }));
+    }
+    h += `<div class="grid2">
+      ${fld('旋转°', numInput(el.rot || 0, 'rot', { t: 'el', step: 1 }))}
+      <button data-act="reseedFx">🎲 换随机形态</button>
+    </div>`;
+    h += `<div class="row wrap"><button class="btn-xs" data-act="elTop">置顶</button><button class="btn-xs" data-act="elUp">上移</button><button class="btn-xs" data-act="elDown">下移</button><button class="btn-xs" data-act="elBottom">置底</button></div>`;
+    h += `<div class="row wrap"><button data-act="copySel" title="Ctrl+C">复制</button><button data-act="pasteSel" ${clipData ? '' : 'disabled'} title="Ctrl+V">粘贴</button><button data-act="dup" title="Ctrl+D">克隆</button><button data-act="del" class="danger" style="flex:1">删除</button></div>`;
+  } else if (el) {
+    const isBorderless = el.type === 'text' || el.shape === 'none';
+    h += `<h3 class="sec">${el.type === 'balloon' ? (el.shape === 'none' ? '无框气泡' : '气泡') : '无框嵌字'}</h3>`;
+    h += fld('内容', `<textarea data-t="el" data-k="text" rows="3">${(el.text || '').replace(/</g, '&lt;')}</textarea>`);
+    h += `<div class="row">
+      <button data-act="vert" class="${el.vertical ? 'on' : ''}" style="flex:1">竖排</button>
+      ${el.vertical ? `<button data-act="vDir" class="${el.vDir === 'rtl' ? '' : 'on'}" style="flex:1" title="切换竖排多列方向">${el.vDir === 'rtl' ? '右→左' : '左→右'}</button>` : ''}
+      <button data-act="tcy" class="${el.tcy !== false ? 'on' : ''}" style="flex:1" title="竖排连续！？自动横并">纵中横</button>
+      <button data-act="bold" class="${el.bold ? 'on' : ''}" style="flex:1">加粗</button>
+      <button data-act="autoSize" class="${el.autoSize ? 'on' : ''}" style="flex:1" title="字号自动塞满">自动字号</button>
+    </div>`;
+    h += `<div class="grid2">
+      ${fld('字号 mm', numInput(el.size, 'size', { t: 'el', step: 0.1, min: 0.6 }))}
+      ${fld('行距', numInput(el.lineHeight || 1.35, 'lineHeight', { t: 'el', step: 0.05, min: 0.8 }))}
+    </div>`;
+    h += `<div class="grid2">
+      ${fld('字距', numInput(el.letterSpacing || 0, 'letterSpacing', { t: 'el', step: 0.05 }))}
+      ${fld('旋转°', numInput(el.rot || 0, 'rot', { t: 'el', step: 1 }))}
+    </div>`;
+    h += fld('字体', fontSelectHtml(el.font || DEFAULT_FONT));
+    h += `<div class="row"><button data-act="importFont" class="btn-xs" style="flex:1">＋ 导入本地字体 (.ttf/.otf)</button><button data-act="toggleBorderless" class="btn-xs">${el.type === 'balloon' ? '转为无框字' : '加上气泡框'}</button></div>`;
+    h += `<details class="compact"><summary>自定义字体族名 / 倾斜与透明</summary>
+      <div style="margin-bottom:6px">${fld('CSS字体', `<input type="text" data-t="el" data-k="font" value="${(el.font || DEFAULT_FONT).replace(/"/g, '&quot;')}">`)}</div>
+      <div class="grid2">
+        ${fld('倾斜', numInput(el.skew || 0, 'skew', { t: 'el', step: 0.05 }))}
+        ${fld('透明', `<input type="range" min="0.1" max="1" step="0.05" value="${el.opacity == null ? 1 : el.opacity}" data-t="el" data-k="opacity">`)}
+      </div>
+    </details>`;
+
+    h += `<h3 class="sec">一键特效预设</h3><div class="fx-chips">` +
+      Object.entries(TEXT_PRESETS).map(([k, p]) => `<button class="fx-chip" data-act="textPreset" data-v="${k}"><span class="fx-dot" style="background:${p.dot}"></span><span>${p.label}</span></button>`).join('') +
+      `</div>`;
+
+    h += `<h3 class="sec">字色 · 双描边 · 投影 · 变形</h3>`;
+    h += `<div class="row">
+      <label class="fld" style="flex:1;margin:0"><span>主色</span><input type="color" data-t="el" data-k="color" value="${el.color || '#111111'}"></label>
+      <button data-act="gradOn" class="btn-xs ${el.gradOn ? 'on' : ''}">渐变</button>
+      ${el.gradOn ? `<input type="color" data-t="el" data-k="color2" value="${el.color2 || '#ff5500'}" style="width:34px;flex:none">` : ''}
+    </div>`;
+    if (el.gradOn) {
+      h += fld('渐变角度°', `<input type="range" min="0" max="360" step="15" value="${el.gradAngle == null ? 90 : el.gradAngle}" data-t="el" data-k="gradAngle">`);
+    }
+    h += `<div class="grid2">
+      ${fld('内描边', numInput(el.outlineW || 0, 'outlineW', { t: 'el', step: 0.05, min: 0 }))}
+      <label class="fld" style="margin:0"><span>内边色</span><input type="color" data-t="el" data-k="outlineColor" value="${el.outlineColor || '#ffffff'}"></label>
+    </div>`;
+    h += `<div class="grid2">
+      ${fld('外描边', numInput(el.outline2W || 0, 'outline2W', { t: 'el', step: 0.05, min: 0 }))}
+      <label class="fld" style="margin:0"><span>外边色</span><input type="color" data-t="el" data-k="outline2Color" value="${el.outline2Color || '#111111'}"></label>
+    </div>`;
+    h += `<div class="row">
+      <button data-act="shadowOn" class="btn-xs ${el.shadowOn ? 'on' : ''}">立体阴影/发光</button>
+      ${el.shadowOn ? `<label class="fld" style="flex:1;margin:0"><span>影色</span><input type="color" data-t="el" data-k="shadowColor" value="${el.shadowColor || '#000000'}"></label>` : ''}
+    </div>`;
+    if (el.shadowOn) {
+      h += `<div class="grid2">
+        ${fld('X 偏移', numInput(el.shadowDx == null ? 0.8 : el.shadowDx, 'shadowDx', { t: 'el', step: 0.1 }))}
+        ${fld('Y 偏移', numInput(el.shadowDy == null ? 0.8 : el.shadowDy, 'shadowDy', { t: 'el', step: 0.1 }))}
+      </div>`;
+      h += fld('羽化(0=硬影)', numInput(el.shadowBlur || 0, 'shadowBlur', { t: 'el', step: 0.1, min: 0, max: 6 }));
+    }
+    h += `<div class="grid2">
+      ${fld('字形特效', `<select data-t="el" data-k="fxMode">
+        ${[['none','无'],['shake','惊恐抖动'],['wave','波浪律动'],['zoom','透视渐大'],['arc','弧形排列']].map(([v,n])=>`<option value="${v}" ${(el.fxMode||'none')===v?'selected':''}>${n}</option>`).join('')}
+      </select>`)}
+      ${el.fxMode && el.fxMode !== 'none' ? fld('强度', `<input type="range" min="0.1" max="1" step="0.05" value="${el.fxStrength == null ? 0.55 : el.fxStrength}" data-t="el" data-k="fxStrength">`) : '<div></div>'}
+    </div>`;
+
+    if (isBorderless) {
+      h += `<h3 class="sec">无框护字底</h3><div class="row wrap">` +
+        [['none','无底'],['glow','柔雾白光'],['white','纯白块'],['black','黑底独白'],['tape','半透纸条']].map(([v,n]) => `<button data-act="backdrop" data-v="${v}" class="btn-xs ${(el.backdrop||'none')===v?'on':''}">${n}</button>`).join('') +
+        `</div>`;
+      if (el.backdrop && el.backdrop !== 'none') {
+        h += fld('护字外扩 mm', numInput(el.backdropPad == null ? 1.8 : el.backdropPad, 'backdropPad', { t: 'el', step: 0.2, min: 0, max: 8 }));
+      }
+    }
+
+    if (el.type === 'balloon') {
+      h += `<h3 class="sec">气泡形状</h3><div class="row wrap">`;
+      [['ellipse', '椭圆'], ['round', '圆角'], ['rect', '方框'], ['spiky', '爆炸'], ['cloud', '云朵'],
+       ['thought', '思考'], ['shout', '大喊'], ['whisper', '低语'], ['narration', '旁白双框'], ['none', '无边框']].forEach(([v, n]) => {
+        h += `<button data-act="shape" data-v="${v}" class="${el.shape === v ? 'on' : ''}">${n}</button>`;
+      });
+      h += `</div>`;
+      if (el.shape !== 'none') {
+        h += `<div class="grid2">
+          ${fld('填充', `<input type="color" data-t="el" data-k="fill" value="${el.fill || '#ffffff'}">`)}
+          ${fld('描边', `<input type="color" data-t="el" data-k="stroke" value="${el.stroke || '#111111'}">`)}
+        </div>`;
+        h += `<div class="grid2">
+          ${fld('描边宽', numInput(el.strokeW || 0, 'strokeW', { t: 'el', step: 0.05, min: 0 }))}
+          ${fld('内边距', numInput(el.pad == null ? 2.2 : el.pad, 'pad', { t: 'el', step: 0.1, min: 0 }))}
+        </div>`;
+        h += `<div class="row">
+          <button data-act="tail" style="flex:1">${el.tail ? '删掉尾巴' : '＋ 加尾巴'}</button>
+          <button data-act="tailUp" style="flex:1" title="尾巴尖端朝上">尾巴朝上</button>
+        </div>`;
+        h += `<div class="mini">选中气泡后拖蓝色小圆点可以改尾巴指向。</div>`;
+      }
+    } else {
+      h += `<div class="row"><button data-act="sfx" style="flex:1">💥 变成效果字预设</button></div>`;
+    }
+    h += `<div class="row wrap"><button class="btn-xs" data-act="elTop">置顶</button><button class="btn-xs" data-act="elUp">上移</button><button class="btn-xs" data-act="elDown">下移</button><button class="btn-xs" data-act="elBottom">置底</button></div>`;
+    h += `<div class="row wrap"><button data-act="copySel" title="Ctrl+C">复制</button><button data-act="pasteSel" ${clipData ? '' : 'disabled'} title="Ctrl+V">粘贴</button><button data-act="dup" title="Ctrl+D">克隆</button><button data-act="del" class="danger" style="flex:1">删除</button></div>`;
+  } else if (!(sel && sel.kind === 'panel')) {
+    h += `<h3 class="sec">快速添加元素</h3>
+      <div class="row wrap">
+        <button data-act="addNoborder">＋ 无框嵌字</button>
+        ${clipData ? `<button data-act="pasteSel" class="primary">📋 粘贴${clipData.kind === 'el' ? '元素' : '分镜格'}</button>` : ''}
+        <button data-act="addFx" data-v="focus">✦ 集中线</button>
+        <button data-act="addFx" data-v="speed">✦ 速度线</button>
+        <button data-act="addFx" data-v="sparkle">✦ 闪光</button>
+      </div>
+      <div class="mini">点分格可换图/加滤镜；双击文字或气泡可直接在画布编辑。工具：<span class="kbd">B</span> 气泡 · <span class="kbd">T</span> 文字 · <span class="kbd">X</span> 特效 · <span class="kbd">V</span> 选择。</div>`;
+  }
+  return h;
+}
+
+function buildExportTab() {
+  const info = exportInfo();
+  const isDpi = S.exp.mode === 'dpi';
+  let h = '';
+  h += `<h3 class="sec">输出尺寸</h3>`;
+  h += `<div class="row">
+    <button data-act="mode" data-v="dpi" class="${isDpi ? 'on' : ''}" style="flex:1">按 DPI</button>
+    <button data-act="mode" data-v="width" class="${!isDpi ? 'on' : ''}" style="flex:1">按像素宽</button>
+  </div>`;
+  if (isDpi) {
+    h += fld('DPI', `<input type="number" data-t="exp" data-k="dpi2" value="${S.page.dpi}" step="1" min="36" max="1200">`);
+    h += `<div class="row" style="gap:5px">${[72, 150, 300, 600].map(d => `<button data-act="dpi" data-v="${d}" class="${S.page.dpi === d ? 'on' : ''}" style="flex:1">${d}</button>`).join('')}</div>`;
+    h += `<div class="mini">B5 页面在 300 dpi 下是 2150×3035 px，印刷通常就用这个。</div>`;
+  } else {
+    h += fld('目标宽度 px', `<input type="number" data-t="exp" data-k="width" value="${S.exp.width}" step="10" min="200" max="12000">`);
+    h += `<div class="mini">高度自动按页面比例算。网页/手机发布用 800–1600 就够。</div>`;
+  }
+  h += fld('出血 mm', `<input type="number" data-t="exp" data-k="bleed" value="${S.exp.bleed}" step="1" min="0" max="20">`);
+  h += `<div class="card" id="expCard">
+    <div>最终像素：<b>${info.wpx} × ${info.hpx}</b></div>
+    <div class="mini" style="margin:4px 0 0">等效 ${info.effDpi} dpi · 页面 ${S.page.w}×${S.page.h} mm${S.exp.bleed ? ` · 含 ${S.exp.bleed}mm 出血` : ''}</div>
+  </div>`;
+  h += `<div class="row"><button class="primary" data-act="export" style="flex:1;padding:9px">导出 PNG</button></div>`;
+  h += `<h3 class="sec">工程</h3>`;
+  h += `<div class="row"><button data-act="saveProj" style="flex:1">保存工程</button><button data-act="openProj" style="flex:1">打开工程</button></div>`;
+  h += `<div class="mini">工程是 JSON，里面含图片（base64），可以直接发给别人或备份。</div>`;
+  h += `<h3 class="sec">小抄</h3>
+  <div class="mini">
+  · 滚轮缩放，拖舞台空白处平移<br>
+  · 自由分镜拖内部移动，按住 <span class="kbd">Alt</span> 或开开关可平移格内图<br>
+  · 拖分镜/元素时按住 <span class="kbd">Shift</span> 锁定水平/垂直；方向键微调（0.5mm / Shift 5mm / Alt 0.1mm）<br>
+  · <span class="kbd">Ctrl+C</span> 复制 · <span class="kbd">Ctrl+X</span> 剪切 · <span class="kbd">Ctrl+V</span> 粘贴 · <span class="kbd">Ctrl+D</span> 克隆 · <span class="kbd">Del</span> 删除<br>
+  · <span class="kbd">Ctrl+Z</span> 撤销 / <span class="kbd">Ctrl+Y</span> 重做 · 竖排标点会自动移到格子右上
+  </div>`;
+  return h;
+}
+
+function renderSidebar() {
+  const body = $('#tabBody');
+  if (tab === 'layout') body.innerHTML = buildLayoutTab();
+  else if (tab === 'element') body.innerHTML = buildElementTab();
+  else body.innerHTML = buildExportTab();
+}
+
+function refreshAll() {
+  if (maskDraft && !draftPanel()) cancelMask();
+  render(); renderSidebar();
+}
+
+/* --------------------------------------------------------- 侧栏事件 */
+$('#tabBody').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  const snap = dump();
+  const el = getSelEl();
+  switch (act) {
+    case 'startRect': setTool('frame'); return;
+    case 'startPoly': setTool('poly'); return;
+    case 'convertFrames': convertFrames(); setTool('frame'); pushSnap(snap); refreshAll(); return;
+    case 'freePreset': applyFreePreset(b.dataset.v); return;
+    case 'pickLayer': { const p=panelAt(+b.dataset.i,+b.dataset.j); if(p){selectPanel(p);render();} return; }
+    case 'editFrame': setTool('frame'); refreshAll(); return;
+    case 'togglePanImg': panImgMode = !panImgMode; renderSidebar(); toast(panImgMode ? '已切为拖动平移格内图片' : '已切为拖动移动自由分镜'); return;
+    case 'frameBorder': { const p=selectedPanel(); if(p){p.cell.noBorder=!p.cell.noBorder;pushSnap(snap);refreshAll();} return; }
+    case 'layerRaise': orderOrRemove('raise'); return;
+    case 'layerLower': orderOrRemove('lower'); return;
+    case 'layerRemove': orderOrRemove('remove'); return;
+    case 'frameLift': { const p=selectedPanel(); if(p?.cell.imgId) addForeground(p.cell.imgId,p,p.cell.mask); return; }
+    case 'importForeground': $('#fileForeground').click(); return;
+    case 'addRow': addRow(); return;
+    case 'delRow': removeRow(); return;
+    case 'cells': setCellCount(+b.dataset.i, +b.dataset.n); return;
+    case 'autoBalance': autoBalance(); return;
+    case 'autoFitAll': autoFitAllPanels(); return;
+    case 'fitImgToPanel': fitImageToPanel(selectedPanel()); return;
+    case 'fitPanelToImg': fitPanelToImage(selectedPanel()); return;
+    case 'applyPanelPx': {
+      const w = +$('#panelPxW')?.value, h = +$('#panelPxH')?.value;
+      setPanelResolution(w, h); return;
+    }
+    case 'applyPanelRatio': {
+      const rw = +$('#panelRatioW')?.value, rh = +$('#panelRatioH')?.value;
+      setPanelAspectRatio(rw, rh); return;
+    }
+    case 'panelRatioPreset': {
+      const [rw, rh] = (b.dataset.v || '').split(':').map(Number);
+      setPanelAspectRatio(rw, rh); return;
+    }
+    case 'copyPanelRes': {
+      const p = selectedPanel();
+      if (!p) return;
+      const info = panelPixelInfo(p);
+      const txt = `${info.pxW}x${info.pxH}`;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+      toast(`分辨率 ${txt}（${info.ratio.label}）`);
+      return;
+    }
+    case 'import': $('#fileImg').click(); return;
+    case 'fillSeq': fillAllSequential(); return;
+    case 'assign': assignToSel(b.dataset.id); return;
+    case 'fit': {
+      if (sel && sel.kind === 'panel') {
+        selectedPanel().cell.fit = b.dataset.v;
+        pushSnap(snap); refreshAll();
+      }
+      return;
+    }
+    case 'maskEdit': {
+      const p = sel?.kind === 'panel' && panelAt(sel.r,sel.c);
+      const m = p?.cell.mask;
+      if (m && imageBox(p)) {
+        setTool(m.kind === 'lasso' ? 'lasso' : 'pen');
+        maskDraft = {r:p.r,c:p.c,cell:p.cell,imgId:p.cell.imgId,kind:tool,mode:m.mode,closed:true,nodes:m.nodes.map(n=>({...n}))};
+        updateMaskControls(); render();
+      }
+      return;
+    }
+    case 'maskRemove': {
+      const p = sel?.kind === 'panel' && panelAt(sel.r,sel.c);
+      if (p?.cell.mask) { delete p.cell.mask; cancelMask(); pushSnap(snap); refreshAll(); }
+      return;
+    }
+    case 'resetFrame': {
+      const p = sel?.kind === 'panel' && panelAt(sel.r,sel.c);
+      if (p?.cell.imgId) { placeImage(p.cell,p.cell.imgId); p.cell.flipX = false; pushSnap(snap); refreshAll(); }
+      return;
+    }
+    case 'flip': {
+      if (sel && sel.kind === 'panel') {
+        const c = selectedPanel().cell;
+        c.flipX = !c.flipX; pushSnap(snap); refreshAll();
+      }
+      return;
+    }
+    case 'clearImg': {
+      if (sel && sel.kind === 'panel') {
+        const c = selectedPanel().cell;
+        c.imgId = null; delete c.mask; cancelMask(); pushSnap(snap); refreshAll();
+      }
+      return;
+    }
+    case 'vert': if (el) { el.vertical = !el.vertical; pushSnap(snap); refreshAll(); } return;
+    case 'vDir': if (el) { el.vDir = el.vDir === 'rtl' ? 'ltr' : 'rtl'; pushSnap(snap); refreshAll(); } return;
+    case 'tcy': if (el) { el.tcy = el.tcy === false; pushSnap(snap); refreshAll(); } return;
+    case 'bold': if (el) { el.bold = !el.bold; pushSnap(snap); refreshAll(); } return;
+    case 'autoSize': if (el) { el.autoSize = !el.autoSize; pushSnap(snap); refreshAll(); } return;
+    case 'gradOn': if (el) { el.gradOn = !el.gradOn; if (el.gradOn && !el.color2) el.color2 = '#ff5500'; pushSnap(snap); refreshAll(); } return;
+    case 'shadowOn': if (el) { el.shadowOn = !el.shadowOn; pushSnap(snap); refreshAll(); } return;
+    case 'backdrop': if (el) { el.backdrop = b.dataset.v; pushSnap(snap); refreshAll(); } return;
+    case 'textPreset': applyTextPreset(el, b.dataset.v); return;
+    case 'toggleBorderless': toggleBorderless(el); return;
+    case 'importFont': $('#fileFont').click(); return;
+    case 'fxKind': if (el && el.type === 'fx') { el.fxKind = b.dataset.v; if (el.fxKind === 'sparkle' && el.color === '#111111') el.color = '#ffd95a'; pushSnap(snap); refreshAll(); } return;
+    case 'reseedFx': if (el && el.type === 'fx') { el.seed = (el.seed || 1) + 1; pushSnap(snap); refreshAll(); } return;
+    case 'elTop': elOrder('top'); return;
+    case 'elUp': elOrder('up'); return;
+    case 'elDown': elOrder('down'); return;
+    case 'elBottom': elOrder('bottom'); return;
+    case 'addNoborder': {
+      const e = makeText(S.page.w / 2, S.page.h / 2);
+      e.vertical = true; e.backdrop = 'glow'; e.text = '无框心声';
+      S.elements.push(e); sel = { kind: 'el', id: e.id }; pushSnap(snap); refreshAll(); return;
+    }
+    case 'addFx': {
+      const e = makeFx(S.page.w / 2, S.page.h / 2, b.dataset.v || 'focus');
+      S.elements.push(e); sel = { kind: 'el', id: e.id }; pushSnap(snap); refreshAll(); return;
+    }
+    case 'shape': if (el) { el.shape = b.dataset.v; pushSnap(snap); refreshAll(); } return;
+    case 'tail': {
+      if (el) {
+        if (el.tail) el.tail = null;
+        else el.tail = { x: el.x + el.w * 0.15, y: el.y + el.h + 12 };
+        pushSnap(snap); refreshAll();
+      }
+      return;
+    }
+    case 'tailUp': if (el) { el.tail = { x: el.x + el.w * 0.2, y: el.y - 12 }; pushSnap(snap); refreshAll(); } return;
+    case 'sfx': {
+      if (el) {
+        el.font = SFX_FONT; el.bold = true; el.size = Math.max(el.size, 10);
+        el.outlineW = 0.8; el.outlineColor = '#ffffff'; el.vertical = true;
+        pushSnap(snap); refreshAll();
+      }
+      return;
+    }
+    case 'copySel': copySel(); return;
+    case 'cutSel': cutSel(); return;
+    case 'pasteSel': pasteSel(); return;
+    case 'dup': duplicateSel(); return;
+    case 'del': deleteSel(); return;
+    case 'mode': S.exp.mode = b.dataset.v; pushSnap(snap); refreshAll(); return;
+    case 'dpi': S.page.dpi = +b.dataset.v; pushSnap(snap); refreshAll(); return;
+    case 'export': exportPNG(); return;
+    case 'saveProj': saveProject(); return;
+    case 'openProj': $('#fileProj').click(); return;
+  }
+});
+
+$('#tabBody').addEventListener('input', ev => {
+  const t = ev.target;
+  const k = t.dataset.k;
+  if (!k) return;
+  const type = t.dataset.t;
+  let v = t.type === 'number' || t.type === 'range' ? parseFloat(t.value) : t.value;
+  if (t.type === 'number' && isNaN(v)) return;
+  if (t.type === 'color') v = t.value;
+
+  if (type === 'page') {
+    if (k === 'w' || k === 'h') { S.page[k] = Math.max(20, v); }
+    else if (k === 'bg') S.page.bg = v;
+    render();
+  } else if (type === 'mar') {
+    S.margins[k] = Math.max(0, v); render();
+  } else if (type === 'root') {
+    if (k === 'gutter') S.gutter = Math.max(0, v);
+    if (k === 'borderW') S.border.w = Math.max(0, v);
+    if (k === 'borderColor') S.border.color = v;
+    render();
+  } else if (type === 'row') {
+    const r = S.rows[+t.dataset.i];
+    if (r) { r.h = Math.max(0.05, v); render(); }
+  } else if (type === 'cell') {
+    const c = panelAt(+t.dataset.i,+t.dataset.j)?.cell;
+    if (!c) return;
+    if (k === 'w') c.w = Math.max(0.05, v);
+    else if (k === 'zoom') c.zoom = v;
+    else if (k === 'ox') c.ox = v;
+    else if (k === 'oy') c.oy = v;
+    else if (k === 'bg') c.bg = v;
+    else if (k === 'filter') c.filter = v;
+    else if (k === 'tone') c.tone = v;
+    render();
+  } else if (type === 'el') {
+    const e = getSelEl();
+    if (e) {
+      e[k] = v;
+      if (k === 'font') ensureWebFont(v, e.text);
+      render();
+      if (k === 'fxMode' || k === 'font') renderSidebar();
+    }
+  } else if (type === 'exp') {
+    if (k === 'dpi2') S.page.dpi = clamp(v, 36, 1200);
+    if (k === 'width') S.exp.width = clamp(v, 200, 12000);
+    if (k === 'bleed') S.exp.bleed = clamp(v, 0, 20);
+    updateExpCard();
+  }
+});
+
+/* 输入前记录快照，change 时入栈，做到一次编辑一步撤销 */
+let snapOnFocus = null;
+$('#tabBody').addEventListener('focusin', () => { snapOnFocus = dump(); });
+$('#tabBody').addEventListener('change', () => {
+  if (snapOnFocus && snapOnFocus !== dump()) pushSnap(snapOnFocus);
+  snapOnFocus = null;
+});
+
+$('#tabBody').addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.id === 'preset') {
+    if (t.value === 'custom') { t.value = ''; return; }
+    const [w, h] = t.value.split(',').map(Number);
+    const snap = dump();
+    S.page.w = w; S.page.h = h;
+    pushSnap(snap); refreshAll(); fitView();
+  }
+  if (t.id === 'tpl' && t.value) { applyTemplate(t.value); t.value = ''; }
+});
+
+$('#tabBody').addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter') return;
+  const id = ev.target.id;
+  if (id === 'panelPxW' || id === 'panelPxH') {
+    ev.preventDefault();
+    setPanelResolution(+$('#panelPxW')?.value, +$('#panelPxH')?.value);
+  } else if (id === 'panelRatioW' || id === 'panelRatioH') {
+    ev.preventDefault();
+    setPanelAspectRatio(+$('#panelRatioW')?.value, +$('#panelRatioH')?.value);
+  }
+});
+
+/* --------------------------------------------------------- 顶栏事件 */
+function setTool(v) {
+  if (tool !== v) { cancelMask(); polygonDraft=[]; polygonHover=null; hoverEdge=null; snapLines=[]; }
+  tool = v;
+  syncToolButtons();
+  updateMaskControls();
+  if (isMaskTool()) showTab('element');
+  render();
+  $('#hint').hidden = isMaskTool() || v === 'frame' || v === 'poly';
+  $('#hint').textContent = v === 'select'
+    ? '自由分镜可直接拖移/拉边/调角点（Shift 水平/垂直 · 方向键微调）· 双击文字就地编辑'
+    : (v === 'balloon' ? '在画面上拖出气泡大小（单击用默认大小）'
+      : (v === 'fx' ? '在画面上拖出特效区域（集中线/速度线/阴郁线/闪光/网点）' : '在画面上拖出文字区域（单击用默认大小）'));
+}
+function syncToolButtons() {
+  $('#btnToolSelect').classList.toggle('on', tool === 'select');
+  $('#btnToolBalloon').classList.toggle('on', tool === 'balloon');
+  $('#btnToolText').classList.toggle('on', tool === 'text');
+  $('#btnToolFx').classList.toggle('on', tool === 'fx');
+  $('#btnToolLasso').classList.toggle('on', tool === 'lasso');
+  $('#btnToolPen').classList.toggle('on', tool === 'pen');
+  $('#btnToolFrame').classList.toggle('on', tool === 'frame');
+  $('#btnToolPoly').classList.toggle('on', tool === 'poly');
+  stage.style.cursor = tool === 'select' ? 'default' : 'crosshair';
+}
+$('#btnToolSelect').onclick = () => setTool('select');
+$('#btnToolBalloon').onclick = () => setTool('balloon');
+$('#btnToolText').onclick = () => setTool('text');
+$('#btnToolFx').onclick = () => setTool('fx');
+$('#btnToolLasso').onclick = () => setTool('lasso');
+$('#btnToolPen').onclick = () => setTool('pen');
+$('#btnToolFrame').onclick = () => setTool('frame');
+$('#btnToolPoly').onclick = () => setTool('poly');
+$('#maskLift').onclick = () => {
+  const p=draftPanel();
+  if (p && maskDraft.closed) addForeground(p.cell.imgId,p,{kind:maskDraft.kind,mode:'keep',nodes:maskDraft.nodes});
+};
+$('#maskClose').onclick = closeMask;
+$('#maskKeep').onclick = () => applyMask('keep');
+$('#maskHide').onclick = () => applyMask('hide');
+$('#maskCancel').onclick = () => { cancelMask(); render(); };
+$('#btnNew').onclick = () => {
+  if (!confirm('清空当前页面重新开始？（先保存工程可以恢复）')) return;
+  S = defaultState(); sel = null; history = []; future = []; imgCache.clear(); assets.clear(); fontAssets.clear(); cancelMask();
+  inlineState = null; $('#inlineEditor').hidden = true;
+  refreshAll(); fitView();
+};
+$('#btnOpenProj').onclick = () => $('#fileProj').click();
+$('#btnSaveProj').onclick = saveProject;
+$('#btnUndo').onclick = undo;
+$('#btnRedo').onclick = redo;
+$('#btnSnapToggle').onclick = () => {
+  snapEnabled = !snapEnabled;
+  $('#btnSnapToggle').classList.toggle('on', snapEnabled);
+  toast(snapEnabled ? '已开启比例与对齐吸附辅助线' : '已关闭吸附辅助线');
+};
+$('#btnZoomIn').onclick = () => setZoom(view.zoom * 1.2);
+$('#btnZoomOut').onclick = () => setZoom(view.zoom / 1.2);
+$('#btnFit').onclick = fitView;
+$('#btnExport2').onclick = exportPNG;
+
+function showTab(name) {
+  tab = name;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
+  renderSidebar();
+}
+document.querySelectorAll('.tabs button').forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
+
+$('#fileForeground').addEventListener('change', ev => {
+  importFiles(ev.target.files, ids=>{ for (const id of ids) addForeground(id); });
+  ev.target.value='';
+});
+$('#fileImg').addEventListener('change', ev => {
+  importFiles(ev.target.files);
+  ev.target.value = '';
+});
+$('#fileProj').addEventListener('change', ev => {
+  if (ev.target.files[0]) loadProject(ev.target.files[0]);
+  ev.target.value = '';
+});
+$('#fileFont').addEventListener('change', ev => {
+  importFontFiles(ev.target.files);
+  ev.target.value = '';
+});
+
+/* 拖放图片 */
+['dragover', 'drop'].forEach(t => stage.addEventListener(t, e => e.preventDefault()));
+stage.addEventListener('drop', ev => {
+  ev.preventDefault();
+  const files = ev.dataTransfer.files;
+  if (!files || !files.length) return;
+  const p = toPage(ev);
+  const q = hitPanel(p);
+  importFiles(files, ids => {
+    if (q && ids.length) {
+      const cell = panelAt(q.r,q.c)?.cell;
+      if (cell === q.cell) placeImage(cell, ids[0]);
+      sel = { kind: 'panel', r: q.r, c: q.c };
+    }
+  });
+});
+
+/* 拖动图片到某格：上传后自动放置（上面 setTimeout 已处理） */
+
+/* --------------------------------------------------------------- 启动 */
+new ResizeObserver(() => render()).observe(stage);
+setTool('select');
+refreshAll();
+fitView();
+</script>
+</body>
+</html>
