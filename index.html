@@ -139,6 +139,33 @@
   .ratio-row .colon{color:var(--dim); font-weight:700; flex:none}
   .ratio-presets{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin-bottom:7px}
   .ratio-presets button{padding:3px 2px; font-size:11px}
+  #side.collapsed{display:none}
+  .align-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:8px}
+  .cp-list{display:flex; flex-direction:column; gap:5px; margin-bottom:8px}
+  .cp-item{display:flex; align-items:center; gap:4px}
+  .cp-main{flex:1; min-width:0; display:flex; align-items:center; gap:6px; padding:5px 7px; text-align:left; font-size:11.5px; background:#1f232b}
+  .cp-main:hover{border-color:var(--accent); background:#282d38}
+  .cp-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .cp-tag{font-size:10px; color:var(--dim); background:#2b303a; padding:1px 4px; border-radius:4px; flex:none}
+  .cp-act{padding:4px 6px; font-size:11px; flex:none}
+  .sec-bar{display:flex; align-items:center; justify-content:space-between; gap:6px; margin:16px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line)}
+  .sec-bar h3.sec{margin:0; padding:0; border:0}
+  .proj-badge{font-size:11.5px; color:#7fd6a2; background:#1f3d2c; border:1px solid #2f6145; border-radius:99px; padding:2px 8px; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .proj-badge[hidden]{display:none}
+  #shortcutModal{
+    position:fixed; inset:0; z-index:120; background:rgba(10,12,16,.72);
+    display:flex; align-items:center; justify-content:center; padding:16px;
+  }
+  #shortcutModal[hidden]{display:none}
+  .sc-dialog{
+    width:560px; max-width:100%; max-height:86vh; overflow-y:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px; box-shadow:0 16px 48px rgba(0,0,0,.65);
+  }
+  .sc-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
+  .sc-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  @media(max-width:600px){.sc-grid{grid-template-columns:1fr}}
+  .sc-row{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 0; border-bottom:1px solid #2b303a; font-size:12px}
   #toast{
     position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
     background:#2b3240; color:#e9edf3; padding:9px 16px; border-radius:8px;
@@ -153,8 +180,10 @@
   <div class="brand">Manga Page Studio<small>B5 日漫 · 竖排嵌字</small></div>
   <div class="tb">
     <button id="btnNew">新建</button>
-    <button id="btnOpenProj">打开工程</button>
-    <button id="btnSaveProj">保存工程</button>
+    <button id="btnOpenProj" title="打开工程 (Ctrl+O)">打开工程</button>
+    <button id="btnSaveProj" title="保存工程 (Ctrl+S · 已保存文件直接覆盖)">保存工程</button>
+    <button id="btnSaveAsProj" title="选择路径另存为 (Ctrl+Shift+S)">另存为</button>
+    <span id="projFileBadge" class="proj-badge" hidden></span>
   </div>
   <div class="tb">
     <button id="btnUndo" title="撤销 Ctrl+Z">↶</button>
@@ -184,12 +213,13 @@
     <button id="btnToolPoly" title="多边形 (G)：逐点描边，点回首点或 Enter 完成">◇ 多边形</button>
   </div>
   <div class="tb grow">
-    <button id="btnSnapToggle" class="on" title="比例/对齐吸附辅助线（拖动时按住 Alt 可临时关闭）">🧲 吸附</button>
+    <button id="btnSnapToggle" class="on" title="比例/对齐吸附辅助线（拖动时按住 Alt 可临时关闭 · 快捷键 H）">🧲 吸附</button>
+    <button id="btnShortcuts" title="快捷键速查 (?)">⌨ 快捷键</button>
     <button id="btnZoomOut">−</button>
     <span id="zoomLabel" style="width:44px;text-align:center;color:var(--dim)">140%</span>
     <button id="btnZoomIn">+</button>
     <button id="btnFit">适应</button>
-    <button id="btnExport2" class="primary">导出 PNG</button>
+    <button id="btnExport2" class="primary" title="导出 PNG (Ctrl+E)">导出 PNG</button>
   </div>
 </div>
 
@@ -216,6 +246,40 @@
 <input type="file" id="fileForeground" accept="image/*" multiple hidden>
 <input type="file" id="fileProj" accept=".json" hidden>
 <input type="file" id="fileFont" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
+<input type="file" id="filePresets" accept=".json" hidden>
+<div id="shortcutModal" hidden>
+  <div class="sc-dialog" role="dialog" aria-modal="true" aria-label="快捷键速查">
+    <div class="sc-head">
+      <b style="font-size:14px">快捷键速查</b>
+      <button id="btnCloseShortcuts" class="btn-xs">关闭 (Esc)</button>
+    </div>
+    <div class="sc-grid">
+      <div>
+        <h3 class="sec" style="margin-top:0">工程与视图</h3>
+        <div class="sc-row"><span>保存工程 / 另存为</span><span><span class="kbd">Ctrl+S</span> / <span class="kbd">Ctrl+Shift+S</span></span></div>
+        <div class="sc-row"><span>打开工程</span><span class="kbd">Ctrl+O</span></div>
+        <div class="sc-row"><span>导出 PNG</span><span class="kbd">Ctrl+E</span></div>
+        <div class="sc-row"><span>适合画布 / 100%</span><span><span class="kbd">Ctrl+0</span> / <span class="kbd">Ctrl+1</span></span></div>
+        <div class="sc-row"><span>放大 / 缩小视图</span><span><span class="kbd">Ctrl+=</span> / <span class="kbd">Ctrl+-</span></span></div>
+        <div class="sc-row"><span>临时抓手平移</span><span class="kbd">Space + 拖动</span></div>
+        <div class="sc-row"><span>收起 / 展开侧栏</span><span class="kbd">Tab</span></div>
+        <div class="sc-row"><span>开关参考线吸附</span><span class="kbd">H</span></div>
+      </div>
+      <div>
+        <h3 class="sec" style="margin-top:0">多选、复制与图层</h3>
+        <div class="sc-row"><span>加选 / 减选对象</span><span class="kbd">Ctrl + 点击</span></div>
+        <div class="sc-row"><span>框选 / 追加框选</span><span><span class="kbd">Shift+拖</span> / <span class="kbd">Ctrl+拖</span></span></div>
+        <div class="sc-row"><span>全选元素与自由框</span><span class="kbd">Ctrl+A</span></div>
+        <div class="sc-row"><span>复制一份并拖动</span><span class="kbd">Ctrl+Shift+拖动</span></div>
+        <div class="sc-row"><span>复制 / 剪切 / 粘贴 / 克隆</span><span class="kbd">Ctrl+C / X / V / D</span></div>
+        <div class="sc-row"><span>撤销 / 重做</span><span><span class="kbd">Ctrl+Z</span> / <span class="kbd">Ctrl+Y</span></span></div>
+        <div class="sc-row"><span>微调 / 大步 / 精细</span><span><span class="kbd">方向键</span> / <span class="kbd">Shift</span> / <span class="kbd">Alt</span></span></div>
+        <div class="sc-row"><span>图层下移 / 上移（+Shift 置底/顶）</span><span><span class="kbd">[</span> / <span class="kbd">]</span></span></div>
+      </div>
+    </div>
+    <div class="mini" style="margin-top:10px;margin-bottom:0">切换工具：<span class="kbd">V</span> 选择 · <span class="kbd">B</span> 气泡 · <span class="kbd">T</span> 文字 · <span class="kbd">X</span> 特效 · <span class="kbd">F</span> 自由框 · <span class="kbd">G</span> 多边形 · <span class="kbd">L</span> 套索 · <span class="kbd">P</span> 钢笔 · <span class="kbd">?</span> 打开/关闭本面板</div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -357,6 +421,236 @@ const FONT_GROUPS = [
     { label: '粗黑体（喊叫 / 拟声）', value: SFX_FONT },
   ]},
 ];
+const RECENT_FONTS_KEY = 'mps_recent_fonts_v1';
+function loadRecentFonts() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECENT_FONTS_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter(v => typeof v === 'string' && v.trim()).slice(0, 8) : [];
+  } catch { return []; }
+}
+let recentFonts = loadRecentFonts();
+function recordRecentFont(fontVal) {
+  if (!fontVal || typeof fontVal !== 'string') return;
+  recentFonts = [fontVal, ...recentFonts.filter(v => v !== fontVal)].slice(0, 8);
+  try { localStorage.setItem(RECENT_FONTS_KEY, JSON.stringify(recentFonts)); } catch {}
+}
+function fontLabelFor(fontVal) {
+  for (const g of FONT_GROUPS) {
+    const hit = g.items.find(it => it.value === fontVal);
+    if (hit) return hit.label;
+  }
+  const cf = (S.customFonts || []).find(f => `"${f.family}",${DEFAULT_FONT}` === fontVal);
+  if (cf) return cf.name;
+  return firstFontName(fontVal) || String(fontVal).slice(0, 22);
+}
+
+const escHtml = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const safeHex = (c, fb = '#111111') => /^#[0-9a-fA-F]{3,8}$/.test(String(c || '').trim()) ? String(c).trim() : fb;
+const CUSTOM_PRESETS_KEY = 'mps_custom_text_presets_v1';
+const TEXT_PRESET_FIELDS = [
+  'font', 'size', 'lineHeight', 'letterSpacing', 'bold', 'vertical', 'vDir', 'tcy',
+  'autoSize', 'align', 'valign', 'skew', 'rot', 'opacity', 'color', 'gradOn', 'color2',
+  'gradAngle', 'outlineW', 'outlineColor', 'outline2W', 'outline2Color',
+  'shadowOn', 'shadowColor', 'shadowDx', 'shadowDy', 'shadowBlur',
+  'fxMode', 'fxStrength', 'backdrop', 'backdropPad'
+];
+const BALLOON_PRESET_FIELDS = ['shape', 'fill', 'stroke', 'strokeW', 'pad'];
+
+function presetDotFor(preset) {
+  const st = preset?.style || preset || {};
+  const c1 = safeHex(st.color, '#111111');
+  if (st.gradOn) return `linear-gradient(135deg,${c1},${safeHex(st.color2, '#ff5500')})`;
+  if (preset?.type === 'balloon' && st.shape !== 'none') return `linear-gradient(135deg,${safeHex(st.fill, '#ffffff')} 52%,${c1} 52%)`;
+  if (st.backdrop === 'black') return '#16181e';
+  if (st.outlineW > 0) return `linear-gradient(135deg,${c1} 55%,${safeHex(st.outlineColor, '#ffffff')} 55%)`;
+  return c1;
+}
+function sanitizePreset(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const name = String(raw.name || '').trim().slice(0, 32);
+  if (!name) return null;
+  const type = raw.type === 'balloon' ? 'balloon' : 'text';
+  const style = {};
+  const src = (raw.style && typeof raw.style === 'object') ? raw.style : raw;
+  const keys = type === 'balloon' ? [...TEXT_PRESET_FIELDS, ...BALLOON_PRESET_FIELDS] : TEXT_PRESET_FIELDS;
+  for (const k of keys) {
+    if (src[k] !== undefined) style[k] = src[k];
+  }
+  const w = Number(raw.w), h = Number(raw.h);
+  return {
+    id: String(raw.id || uid()),
+    name,
+    type,
+    w: Number.isFinite(w) && w >= 8 ? Math.round(w * 100) / 100 : (type === 'balloon' ? 34 : 30),
+    h: Number.isFinite(h) && h >= 6 ? Math.round(h * 100) / 100 : (type === 'balloon' ? 26 : 14),
+    hasTail: !!(type === 'balloon' && raw.hasTail),
+    style
+  };
+}
+function loadCustomPresets() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CUSTOM_PRESETS_KEY) || '[]');
+    return Array.isArray(raw) ? raw.map(sanitizePreset).filter(Boolean).slice(0, 50) : [];
+  } catch { return []; }
+}
+function saveCustomPresets() {
+  try { localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(customPresets)); } catch {}
+}
+let customPresets = loadCustomPresets();
+let presetSpawnSeq = 0;
+
+function extractTextboxPreset(el, name) {
+  const style = {};
+  const keys = el.type === 'balloon' ? [...TEXT_PRESET_FIELDS, ...BALLOON_PRESET_FIELDS] : TEXT_PRESET_FIELDS;
+  for (const k of keys) {
+    if (el[k] !== undefined) style[k] = el[k];
+  }
+  if (style.vDir == null) style.vDir = el.vDir === 'rtl' ? 'rtl' : 'ltr';
+  if (style.backdrop == null) style.backdrop = 'none';
+  return {
+    id: uid(),
+    name,
+    type: el.type === 'balloon' ? 'balloon' : 'text',
+    w: Math.round((el.w || 30) * 100) / 100,
+    h: Math.round((el.h || 14) * 100) / 100,
+    hasTail: !!(el.type === 'balloon' && el.tail && el.shape !== 'none'),
+    style
+  };
+}
+function saveCurrentAsPreset(el, rawName) {
+  if (!el || (el.type !== 'text' && el.type !== 'balloon')) return false;
+  const name = String(rawName || '').trim().slice(0, 32);
+  if (!name) {
+    toast('请先输入预设名称（如角色名）');
+    $('#customPresetName')?.focus();
+    return false;
+  }
+  const entry = extractTextboxPreset(el, name);
+  const idx = customPresets.findIndex(p => p.name === name);
+  if (idx >= 0) {
+    entry.id = customPresets[idx].id;
+    customPresets.splice(idx, 1);
+  }
+  customPresets.unshift(entry);
+  if (customPresets.length > 50) customPresets.length = 50;
+  saveCustomPresets();
+  renderSidebar();
+  toast((idx >= 0 ? '已更新本地预设「' : '已保存本地预设「') + name + '」');
+  return true;
+}
+function applyCustomPreset(el, id) {
+  const preset = customPresets.find(p => p.id === id);
+  if (!el || el.type === 'fx' || !preset) return false;
+  const snap = dump();
+  const patch = JSON.parse(JSON.stringify(preset.style));
+  el.type = preset.type === 'balloon' ? 'balloon' : 'text';
+  Object.assign(el, patch);
+  if (el.type === 'text') {
+    delete el.shape; delete el.fill; delete el.stroke; delete el.strokeW; delete el.pad; delete el.tail;
+  } else {
+    el.shape = el.shape || 'ellipse';
+    el.fill = el.fill || '#ffffff';
+    el.stroke = el.stroke || '#111111';
+    if (el.strokeW == null) el.strokeW = 0.55;
+    if (el.pad == null) el.pad = 2.4;
+  }
+  if (el.font) { recordRecentFont(el.font); ensureWebFont(el.font, el.text); }
+  pushSnap(snap); refreshAll();
+  toast('已应用预设「' + preset.name + '」');
+  return true;
+}
+function spawnFromCustomPreset(id) {
+  const preset = customPresets.find(p => p.id === id);
+  if (!preset) return null;
+  const snap = dump();
+  const selPanel = selectedPanel();
+  const off = ((presetSpawnSeq++ % 5) - 2) * 3;
+  const cx = (selPanel ? selPanel.x + selPanel.w / 2 : S.page.w / 2) + off;
+  const cy = (selPanel ? selPanel.y + selPanel.h / 2 : S.page.h / 2) + off;
+  const el = preset.type === 'balloon' ? makeBalloon(cx, cy) : makeText(cx, cy);
+  Object.assign(el, JSON.parse(JSON.stringify(preset.style)));
+  el.w = clamp(preset.w || el.w, 8, Math.max(8, S.page.w - 4));
+  el.h = clamp(preset.h || el.h, 6, Math.max(6, S.page.h - 4));
+  el.x = clamp(cx - el.w / 2, 2, Math.max(2, S.page.w - el.w - 2));
+  el.y = clamp(cy - el.h / 2, 2, Math.max(2, S.page.h - el.h - 2));
+  if (el.type === 'balloon') {
+    el.shape = el.shape || 'ellipse';
+    if (preset.hasTail && el.shape !== 'none') {
+      el.tail = { x: el.x + el.w * 0.2, y: Math.min(S.page.h - 2, el.y + el.h + 10) };
+    }
+  }
+  if (el.font) { recordRecentFont(el.font); ensureWebFont(el.font, el.text); }
+  S.elements.push(el);
+  setSingleSel({ kind: 'el', id: el.id });
+  showTab('element');
+  pushSnap(snap); refreshAll();
+  toast('已用「' + preset.name + '」新建文本框');
+  return el;
+}
+function deleteCustomPreset(id) {
+  const idx = customPresets.findIndex(p => p.id === id);
+  if (idx < 0) return false;
+  const [removed] = customPresets.splice(idx, 1);
+  saveCustomPresets();
+  renderSidebar();
+  toast('已删除预设「' + removed.name + '」');
+  return true;
+}
+async function exportCustomPresets() {
+  if (!customPresets.length) { toast('暂无可导出的本地预设'); return; }
+  const json = JSON.stringify({ version: 1, presets: customPresets }, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  if (canUseFilePicker('save')) {
+    try {
+      const handle = await pickSaveTarget({
+        suggestedName: 'manga-text-presets.json',
+        types: [{ description: '文本框预设文件', accept: { 'application/json': ['.json'] } }]
+      });
+      if (handle) {
+        const w = await handle.createWritable();
+        await w.write(blob);
+        await w.close();
+        toast('已导出 ' + customPresets.length + ' 个预设到：' + (handle.name || 'manga-text-presets.json'));
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'manga-text-presets.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('已导出 ' + customPresets.length + ' 个文本框预设');
+}
+function importCustomPresets(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const parsed = JSON.parse(rd.result);
+      const arr = Array.isArray(parsed) ? parsed : parsed?.presets;
+      if (!Array.isArray(arr)) throw new Error('格式不正确');
+      let added = 0;
+      for (const raw of arr.slice().reverse()) {
+        const clean = sanitizePreset(raw);
+        if (!clean) continue;
+        const idx = customPresets.findIndex(p => p.name === clean.name);
+        if (idx >= 0) { clean.id = customPresets[idx].id; customPresets.splice(idx, 1); }
+        customPresets.unshift(clean);
+        added++;
+      }
+      if (!added) throw new Error('未发现有效预设');
+      if (customPresets.length > 50) customPresets.length = 50;
+      saveCustomPresets();
+      renderSidebar();
+      toast('已导入 ' + added + ' 个文本框预设');
+    } catch (err) {
+      toast('预设导入失败：' + err.message);
+    }
+  };
+  rd.readAsText(file);
+}
 const TEXT_PRESETS = {
   whisper_noborder: {
     label: '无框柔光心声', dot: 'linear-gradient(135deg,#fff,#b7d4ff)',
@@ -423,7 +717,7 @@ function defaultState() {
     elements: [],
     images: [],
     customFonts: [],
-    exp: { mode: 'dpi', width: 2150, bleed: 0 }
+    exp: { mode: 'auto', width: 2150, bleed: 0 }
   };
 }
 
@@ -480,7 +774,7 @@ function buildSnapTargets(opts = {}) {
   }
   if (S.freeFrames && !opts.noFrames) {
     for (const f of computePanels()) {
-      if (f.c === opts.skipFrameIdx) continue;
+      if (f.c === opts.skipFrameIdx || opts.skipFrameIdxs?.has(f.c)) continue;
       xs.push({ pos: f.x, kind: 'align', label: '对齐' }, { pos: f.x + f.w / 2, kind: 'align', label: '中线' }, { pos: f.x + f.w, kind: 'align', label: '对齐' });
       ys.push({ pos: f.y, kind: 'align', label: '对齐' }, { pos: f.y + f.h / 2, kind: 'align', label: '中线' }, { pos: f.y + f.h, kind: 'align', label: '对齐' });
       if (gutter > 0) {
@@ -491,7 +785,7 @@ function buildSnapTargets(opts = {}) {
   }
   if (!opts.noElements) {
     for (const e of S.elements) {
-      if (e.id === opts.skipElId) continue;
+      if (e.id === opts.skipElId || opts.skipElIds?.has(e.id)) continue;
       xs.push({ pos: e.x, kind: 'align', label: '对齐' }, { pos: e.x + e.w / 2, kind: 'align', label: '中线' }, { pos: e.x + e.w, kind: 'align', label: '对齐' });
       ys.push({ pos: e.y, kind: 'align', label: '对齐' }, { pos: e.y + e.h / 2, kind: 'align', label: '中线' }, { pos: e.y + e.h, kind: 'align', label: '对齐' });
     }
@@ -546,7 +840,10 @@ function importFontFiles(files) {
     S.customFonts.push(...fonts);
     await Promise.all(fonts.map(registerFontFace));
     const el = getSelEl();
-    if (el && el.type !== 'fx') el.font = `"${fonts[0].family}",${DEFAULT_FONT}`;
+    if (el && el.type !== 'fx') {
+      el.font = `"${fonts[0].family}",${DEFAULT_FONT}`;
+      recordRecentFont(el.font);
+    }
     pushSnap(before);
     refreshAll();
     toast('已导入 ' + fonts.length + ' 款本地字体');
@@ -570,12 +867,144 @@ function dump() {
   const customFonts = (S.customFonts || []).map(f => { if (!fontAssets.has(f.id)) fontAssets.set(f.id, f); return f.id; });
   return JSON.stringify({...S, images, customFonts});
 }
+let multiSel = [];
+let spacePan = false;
+let currentFileHandle = null;
+let lastExportHandle = null;
+let currentFileName = 'manga-page-project.json';
+
+function canUseFilePicker(kind = 'save') {
+  const api = kind === 'open' ? 'showOpenFilePicker' : 'showSaveFilePicker';
+  return location.protocol !== 'file:' && window.isSecureContext && typeof window[api] === 'function';
+}
+function updateProjBadge() {
+  const b = $('#projFileBadge');
+  if (!b) return;
+  if (currentFileHandle) {
+    b.textContent = '● ' + currentFileName;
+    b.title = '已关联原文件：' + currentFileName + '（Ctrl+S 或点保存直接覆盖）';
+    b.hidden = false;
+  } else {
+    b.textContent = '';
+    b.hidden = true;
+  }
+}
+async function ensureWritePermission(handle) {
+  if (!handle) return false;
+  if (typeof handle.queryPermission === 'function') {
+    try {
+      let st = await handle.queryPermission({ mode: 'readwrite' });
+      if (st === 'granted') return true;
+      if (typeof handle.requestPermission === 'function') {
+        st = await handle.requestPermission({ mode: 'readwrite' });
+        return st === 'granted';
+      }
+      return false;
+    } catch { return false; }
+  }
+  return true;
+}
+async function pickSaveTarget(opts) {
+  const { startIn, ...rest } = opts;
+  if (startIn) {
+    try { return await window.showSaveFilePicker({ ...rest, startIn }); }
+    catch (err) {
+      if (err && (err.name === 'AbortError' || err.name === 'SecurityError')) throw err;
+    }
+  }
+  return await window.showSaveFilePicker(rest);
+}
+
+function selKey(s) {
+  return !s ? '' : (s.kind === 'el' ? 'el:' + s.id : `p:${s.r}:${s.c}`);
+}
+function selExists(s) {
+  if (!s) return false;
+  if (s.kind === 'el') return S.elements.some(e => e.id === s.id);
+  if (s.kind === 'panel') return !!panelAt(s.r, s.c);
+  return false;
+}
+function getSelectionList() {
+  if (multiSel.length) {
+    const seen = new Set();
+    const valid = [];
+    for (const it of multiSel) {
+      if (!it || !selExists(it)) continue;
+      const k = selKey(it);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      valid.push(it);
+    }
+    if (sel && selExists(sel) && !seen.has(selKey(sel))) {
+      multiSel = [];
+      return [sel];
+    }
+    multiSel = valid;
+    if (valid.length) return valid;
+  }
+  return (sel && selExists(sel)) ? [sel] : [];
+}
+function isSelected(s) {
+  const k = selKey(s);
+  return !!k && getSelectionList().some(it => selKey(it) === k);
+}
+function clearSel() {
+  sel = null;
+  multiSel = [];
+}
+function setSingleSel(s) {
+  sel = s || null;
+  multiSel = s ? [s] : [];
+}
+function setMultiSel(list, primary) {
+  const seen = new Set();
+  const valid = [];
+  for (const it of (list || [])) {
+    if (!it || !selExists(it)) continue;
+    const k = selKey(it);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    valid.push(it);
+  }
+  multiSel = valid;
+  sel = (primary && seen.has(selKey(primary))) ? primary : (valid[valid.length - 1] || null);
+}
+function toggleMultiSel(item) {
+  if (!item || !selExists(item)) return;
+  const k = selKey(item);
+  const cur = getSelectionList();
+  const idx = cur.findIndex(it => selKey(it) === k);
+  if (idx >= 0) cur.splice(idx, 1);
+  else cur.push(item);
+  setMultiSel(cur, idx < 0 ? item : cur[cur.length - 1]);
+}
+function itemBounds(s) {
+  if (!s) return null;
+  if (s.kind === 'el') {
+    const e = S.elements.find(x => x.id === s.id);
+    return e ? { x: e.x, y: e.y, w: e.w, h: e.h } : null;
+  }
+  const p = panelAt(s.r, s.c);
+  return p ? { x: p.x, y: p.y, w: p.w, h: p.h } : null;
+}
+function selectAll() {
+  const list = [];
+  if (S.freeFrames) computePanels().forEach(p => list.push({ kind: 'panel', r: -1, c: p.c }));
+  foregrounds().forEach(p => list.push({ kind: 'panel', r: -2, c: p.c }));
+  S.elements.forEach(e => list.push({ kind: 'el', id: e.id }));
+  if (!list.length) { toast('画布上还没有可全选的元素或自由分镜'); return; }
+  setMultiSel(list);
+  showTab('element');
+  render();
+  toast(`已全选 ${list.length} 个对象`);
+}
+
 function restoreSnap(snap) {
   const state = JSON.parse(snap);
   state.images = state.images.map(id => assets.get(id)).filter(Boolean);
   state.customFonts = (state.customFonts || []).map(id => fontAssets.get(id)).filter(Boolean);
   S = state;
-  hoverEdge = null; snapLines = [];
+  hoverEdge = null; snapLines = []; multiSel = [];
   cancelMask();
 }
 
@@ -589,13 +1018,13 @@ function undo() {
   if (!history.length) return;
   future.push(dump());
   restoreSnap(history.pop());
-  sel = null; refreshAll();
+  clearSel(); refreshAll();
 }
 function redo() {
   if (!future.length) return;
   history.push(dump());
   restoreSnap(future.pop());
-  sel = null; refreshAll();
+  clearSel(); refreshAll();
 }
 
 /* ------------------------------------------------------------ 版式计算 */
@@ -642,7 +1071,7 @@ function frameBox(cell, r, c) {
 const selectedPanel = () => sel?.kind === 'panel' ? panelAt(sel.r,sel.c) : null;
 const foregrounds = () => (S.foregrounds || []).map((c,i)=>frameBox(c,-2,i));
 const panelOrder = () => S.freeFrames ? S.freeFrames.map((c,i)=>frameBox(c,-1,i)) : S.rows.flatMap((r,i)=>[...r.cells].reverse().map((cell,j)=>({cell,r:i,c:r.cells.length-j-1})));
-function selectPanel(p) { sel = {kind:'panel',r:p.r,c:p.c}; showTab('element'); }
+function selectPanel(p) { setSingleSel({kind:'panel',r:p.r,c:p.c}); showTab('element'); }
 function polygonPath(points, closed = true) {
   const path = new Path2D();
   if (!points.length) return path;
@@ -692,7 +1121,7 @@ function applyFreePreset(key) {
   const {w,h}=S.page;
   S.freeFrames = FREE_PRESETS[key][1].map((shape,i)=>({ ...(pictures[i]||{}),
     points:shape.map(([x,y])=>({x:x*w/100,y:y*h/100})) }));
-  fillEmptyPanels(); sel=null; cancelMask(); pushSnap(snap); refreshAll();
+  fillEmptyPanels(); clearSel(); cancelMask(); pushSnap(snap); refreshAll();
 }
 function freeGallery() {
   return `<h3 class="sec">自由分镜</h3><div class="row wrap">
@@ -752,7 +1181,7 @@ function frameMove(p,event) {
   if (drag.kind==='frameMove') {
     let dx = p.x - drag.start.x, dy = p.y - drag.start.y;
     let axis = null;
-    if (event.shiftKey) { const lk = lockAxis(dx, dy, true); dx = lk.dx; dy = lk.dy; axis = lk.axis; }
+    if (event.shiftKey && !(event.ctrlKey || event.metaKey)) { const lk = lockAxis(dx, dy, true); dx = lk.dx; dy = lk.dy; axis = lk.axis; }
     if (isSnapOn(event) && drag.frameIdx >= 0) {
       const thr = snapThr();
       const T = buildSnapTargets({ skipFrameIdx: drag.frameIdx, noElements: true });
@@ -769,7 +1198,7 @@ function frameMove(p,event) {
   } else if (drag.kind==='frameVertex') {
     let dx = p.x - drag.start.x, dy = p.y - drag.start.y;
     let axis = null;
-    if (event.shiftKey) { const lk = lockAxis(dx, dy, true); dx = lk.dx; dy = lk.dy; axis = lk.axis; }
+    if (event.shiftKey && !(event.ctrlKey || event.metaKey)) { const lk = lockAxis(dx, dy, true); dx = lk.dx; dy = lk.dy; axis = lk.axis; }
     let qx = drag.orig.x + dx, qy = drag.orig.y + dy;
     if (isSnapOn(event)) {
       const thr = snapThr();
@@ -830,9 +1259,14 @@ function orderOrRemove(action) {
   if (!list) return;
   const snap=dump();
   const index=p.c;
-  const next=index+(action==='raise' ? 1 : -1);
-  if (action==='remove') { list.splice(index,1);sel=null; }
-  else if (next>=0 && next<list.length) { [list[index],list[next]]=[list[next],list[index]];sel.c=next; }
+  if (action==='remove') { list.splice(index,1); clearSel(); pushSnap(snap); refreshAll(); return; }
+  let next = index;
+  if (action==='raise' && index < list.length - 1) { [list[index],list[index+1]]=[list[index+1],list[index]]; next = index + 1; }
+  else if (action==='lower' && index > 0) { [list[index],list[index-1]]=[list[index-1],list[index]]; next = index - 1; }
+  else if (action==='top' && index < list.length - 1) { const [item]=list.splice(index,1); list.push(item); next = list.length - 1; }
+  else if (action==='bottom' && index > 0) { const [item]=list.splice(index,1); list.unshift(item); next = 0; }
+  else return;
+  setSingleSel({ kind: 'panel', r: p.r, c: next });
   pushSnap(snap);refreshAll();
 }
 
@@ -905,13 +1339,18 @@ function setPanelResolution(targetPxW, targetPxH) {
   if (!p || p.foreground) return;
   const pw = Math.round(targetPxW), ph = Math.round(targetPxH);
   if (!(pw >= 32 && ph >= 32)) { toast('像素宽高至少 32 px'); return; }
-  const { pxPerMm } = exportInfo();
+  const info = exportInfo();
+  const { pxPerMm } = info;
   const targetW = pw / pxPerMm, targetH = ph / pxPerMm;
   const snap = dump();
   if (p.r >= 0) { convertFrames(); p = selectedPanel(); }
   if (!scaleFreeFrameToSize(p, targetW, targetH)) { restoreSnap(snap); toast('无法缩放到该尺寸'); return; }
+  if (S.exp.mode === 'auto' && info.matched > 0) {
+    S.page.dpi = clamp(info.effDpi, 36, 1200);
+    S.exp.mode = 'dpi';
+  }
   pushSnap(snap); refreshAll();
-  toast(`已设为 ${pw} × ${ph} px`);
+  toast(info.mode === 'auto' && info.matched > 0 ? `已设为 ${pw} × ${ph} px（已切为固定 ${S.page.dpi} dpi）` : `已设为 ${pw} × ${ph} px`);
 }
 function setPanelAspectRatio(rw, rh, opts = {}) {
   let p = selectedPanel();
@@ -2126,7 +2565,67 @@ function fromElLocal(p, el) {
 
 function drawSelection(ctx) {
   const z = view.zoom;
+  const selList = getSelectionList();
   ctx.save();
+  if (drag?.kind === 'marquee') {
+    const x = Math.min(drag.start.x, drag.end.x), y = Math.min(drag.start.y, drag.end.y);
+    const w = Math.abs(drag.end.x - drag.start.x), h = Math.abs(drag.end.y - drag.start.y);
+    ctx.fillStyle = 'rgba(91,157,255,.14)';
+    ctx.strokeStyle = '#5b9dff';
+    ctx.lineWidth = 1.2 / z;
+    ctx.setLineDash([4 / z, 2.5 / z]);
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeRect(x, y, w, h);
+    ctx.setLineDash([]);
+  }
+  if (selList.length >= 2) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const s of selList) {
+      if (s.kind === 'panel') {
+        const p = panelAt(s.r, s.c);
+        if (!p) continue;
+        ctx.strokeStyle = '#5b9dff'; ctx.lineWidth = 1.6 / z;
+        ctx.stroke(framePath(p));
+        minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x + p.w); maxY = Math.max(maxY, p.y + p.h);
+      } else if (s.kind === 'el') {
+        const el = S.elements.find(e => e.id === s.id);
+        if (!el) continue;
+        ctx.save();
+        if (el.rot) {
+          const cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+          ctx.translate(cx, cy); ctx.rotate((el.rot * Math.PI) / 180); ctx.translate(-cx, -cy);
+        }
+        ctx.strokeStyle = el.type === 'fx' ? '#d48cff' : '#ffb454';
+        ctx.lineWidth = 1.4 / z;
+        ctx.setLineDash([3 / z, 2 / z]);
+        ctx.strokeRect(el.x, el.y, el.w, el.h);
+        ctx.restore();
+        minX = Math.min(minX, el.x); minY = Math.min(minY, el.y);
+        maxX = Math.max(maxX, el.x + el.w); maxY = Math.max(maxY, el.y + el.h);
+      }
+    }
+    if (minX < Infinity) {
+      ctx.save();
+      ctx.strokeStyle = '#5b9dff'; ctx.lineWidth = 1.2 / z;
+      ctx.setLineDash([4 / z, 3 / z]);
+      ctx.strokeRect(minX, minY, maxX - minX, maxY - minY);
+      ctx.setLineDash([]);
+      const label = `已选 ${selList.length} 项`;
+      ctx.font = `600 ${11 / z}px "Segoe UI","Microsoft YaHei",sans-serif`;
+      const tw = ctx.measureText(label).width + 10 / z, th = 16 / z;
+      const bx = clamp(minX, 1, S.page.w - tw - 1);
+      const by = clamp(minY - th - 4 / z, 1, S.page.h - th - 1);
+      ctx.fillStyle = 'rgba(20,26,38,.92)';
+      ctx.beginPath(); roundRect(ctx, bx, by, tw, th, 4 / z); ctx.fill();
+      ctx.strokeStyle = '#5b9dff'; ctx.lineWidth = 1 / z; ctx.stroke();
+      ctx.fillStyle = '#9cc4ff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx + tw / 2, by + th / 2);
+      ctx.restore();
+    }
+    ctx.restore();
+    return;
+  }
   if (sel && sel.kind === 'panel') {
     const p = panelAt(sel.r, sel.c);
     if (p) {
@@ -2330,6 +2829,7 @@ function hitPanel(p, includeForeground = true, forMask = false) {
   return null;
 }
 function hitHandle(p) {
+  if (getSelectionList().length >= 2) return null;
   const el = getSelEl();
   if (!el) return null;
   const hs = 8 / view.zoom;
@@ -2375,12 +2875,90 @@ function scheduleRender() {
   if (!renderFrame) renderFrame = requestAnimationFrame(() => { renderFrame = 0; render(); });
 }
 
+function hitTokenAt(p) {
+  const el = hitElement(p);
+  if (el) return { kind: 'el', id: el.id };
+  const fg = hitForeground(p);
+  if (fg) return { kind: 'panel', r: fg.r, c: fg.c };
+  const q = hitPanel(p, false);
+  if (q) return { kind: 'panel', r: q.r, c: q.c };
+  return null;
+}
+
+function startMultiMove(items, start, snap, opts = {}) {
+  const recItems = [];
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const skipElIds = new Set(), skipFrameIdxs = new Set();
+  for (const s of items) {
+    if (s.kind === 'el') {
+      const el = S.elements.find(e => e.id === s.id);
+      if (!el) continue;
+      skipElIds.add(el.id);
+      recItems.push({ kind: 'el', el, box: { x: el.x, y: el.y }, tail: el.tail && { ...el.tail }, focusPt: el.focusPt && { ...el.focusPt } });
+      minX = Math.min(minX, el.x); minY = Math.min(minY, el.y);
+      maxX = Math.max(maxX, el.x + el.w); maxY = Math.max(maxY, el.y + el.h);
+    } else if (s.kind === 'panel' && s.r < 0) {
+      const p = panelAt(s.r, s.c);
+      if (!p) continue;
+      if (p.r === -1) skipFrameIdxs.add(p.c);
+      recItems.push({ kind: 'panel', cell: p.cell, points: p.points.map(q => ({ ...q })) });
+      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x + p.w); maxY = Math.max(maxY, p.y + p.h);
+    }
+  }
+  if (!recItems.length) return false;
+  drag = {
+    kind: 'multiMove',
+    start,
+    items: recItems,
+    box: { x: minX, y: minY, w: Math.max(0.1, maxX - minX), h: Math.max(0.1, maxY - minY) },
+    skipElIds, skipFrameIdxs,
+    dupDrag: !!opts.dupDrag,
+    clickedItem: opts.clickedItem || null,
+    snap
+  };
+  return true;
+}
+
+function multiMove(p, ev) {
+  snapLines = [];
+  let mdx = p.x - drag.start.x, mdy = p.y - drag.start.y;
+  let axis = null;
+  if (ev.shiftKey && !(ev.ctrlKey || ev.metaKey)) {
+    const lk = lockAxis(mdx, mdy, true);
+    mdx = lk.dx; mdy = lk.dy; axis = lk.axis;
+  }
+  if (isSnapOn(ev)) {
+    const thr = snapThr();
+    const T = buildSnapTargets({ skipElIds: drag.skipElIds, skipFrameIdxs: drag.skipFrameIdxs });
+    if (axis !== 'y') {
+      const sx = snapSpan(drag.box.x + mdx, drag.box.w, T.xs, thr);
+      if (sx.line) { mdx += sx.delta; snapLines.push({ axis: 'x', ...sx.line }); }
+    }
+    if (axis !== 'x') {
+      const sy = snapSpan(drag.box.y + mdy, drag.box.h, T.ys, thr);
+      if (sy.line) { mdy += sy.delta; snapLines.push({ axis: 'y', ...sy.line }); }
+    }
+  }
+  for (const it of drag.items) {
+    if (it.kind === 'el') {
+      it.el.x = it.box.x + mdx;
+      it.el.y = it.box.y + mdy;
+      if (it.tail) it.el.tail = { x: it.tail.x + mdx, y: it.tail.y + mdy };
+      if (it.focusPt) it.el.focusPt = { x: it.focusPt.x + mdx, y: it.focusPt.y + mdy };
+    } else if (it.kind === 'panel') {
+      it.cell.points = it.points.map(q => ({ x: q.x + mdx, y: q.y + mdy }));
+    }
+  }
+  scheduleRender();
+}
+
 function onDown(ev) {
   if (ev.button === 2) return;
   closeInlineEditor(true);
   canvas.setPointerCapture(ev.pointerId);
   const p = toPage(ev);
-  if (ev.button === 1 || (ev.shiftKey && ev.altKey && tool !== 'frame')) {
+  if (ev.button === 1 || spacePan || (ev.shiftKey && ev.altKey && tool !== 'frame')) {
     drag = { kind: 'pan', sx: ev.clientX, sy: ev.clientY, ox: view.ox, oy: view.oy, snap: null };
     return;
   }
@@ -2390,9 +2968,60 @@ function onDown(ev) {
   if (tool === 'balloon' || tool === 'text' || tool === 'fx') {
     const el = tool === 'balloon' ? makeBalloon(p.x, p.y) : (tool === 'fx' ? makeFx(p.x, p.y) : makeText(p.x, p.y));
     S.elements.push(el);
-    sel = { kind: 'el', id: el.id };
+    setSingleSel({ kind: 'el', id: el.id });
     drag = { kind: 'create', id: el.id, x0: p.x, y0: p.y, snap };
     showTab('element'); render();
+    return;
+  }
+
+  const ctrl = ev.ctrlKey || ev.metaKey;
+  if (ctrl && ev.shiftKey) {
+    const hit = hitTokenAt(p);
+    if (hit) {
+      const list = getSelectionList();
+      if (isSelected(hit) && list.length >= 2) {
+        const clones = cloneSelectionItems(list, 0);
+        if (clones.length) {
+          setMultiSel(clones);
+          startMultiMove(clones, p, snap, { dupDrag: true });
+          showTab('element'); render();
+          return;
+        }
+      }
+      if (hit.kind === 'el') {
+        const src = S.elements.find(e => e.id === hit.id);
+        if (src) {
+          const c = JSON.parse(JSON.stringify(src));
+          c.id = uid();
+          S.elements.push(c);
+          setSingleSel({ kind: 'el', id: c.id });
+          drag = { kind: 'move', id: c.id, x0: p.x, y0: p.y, box: { x: c.x, y: c.y }, tail: c.tail && { ...c.tail }, focusPt: c.focusPt && { ...c.focusPt }, dupDrag: true, snap };
+          showTab('element'); render();
+          return;
+        }
+      } else {
+        const clones = cloneSelectionItems([hit], 0);
+        if (clones.length) {
+          setSingleSel(clones[0]);
+          const np = panelAt(clones[0].r, clones[0].c);
+          if (np) {
+            startFrameMove(np, p, snap);
+            drag.dupDrag = true;
+            showTab('element'); render();
+            return;
+          }
+        }
+      }
+    }
+  }
+  if (ctrl && !ev.shiftKey) {
+    const hit = hitTokenAt(p);
+    if (hit) {
+      toggleMultiSel(hit);
+      showTab('element'); render();
+      return;
+    }
+    drag = { kind: 'marquee', start: p, end: p, additive: true, snap: null };
     return;
   }
 
@@ -2406,14 +3035,26 @@ function onDown(ev) {
   }
   const el = hitElement(p);
   if (el) {
-    sel = { kind: 'el', id: el.id };
+    const tok = { kind: 'el', id: el.id };
+    const list = getSelectionList();
+    if (list.length >= 2 && isSelected(tok)) {
+      startMultiMove(list, p, snap, { clickedItem: tok });
+      render(); return;
+    }
+    setSingleSel(tok);
     drag = { kind: 'move', id: el.id, x0: p.x, y0: p.y, box: { x: el.x, y: el.y }, tail: el.tail && {...el.tail}, focusPt: el.focusPt && {...el.focusPt}, snap };
     showTab('element'); render();
     return;
   }
   const fg = hitForeground(p);
   if (fg) {
-    sel = { kind: 'panel', r: fg.r, c: fg.c };
+    const tok = { kind: 'panel', r: fg.r, c: fg.c };
+    const list = getSelectionList();
+    if (list.length >= 2 && isSelected(tok)) {
+      startMultiMove(list, p, snap, { clickedItem: tok });
+      render(); return;
+    }
+    setSingleSel(tok);
     startFrameMove(fg, p, snap);
     showTab('element'); render();
     return;
@@ -2431,7 +3072,13 @@ function onDown(ev) {
   }
   const q = hitPanel(p, false);
   if (q) {
-    sel = { kind: 'panel', r: q.r, c: q.c };
+    const tok = { kind: 'panel', r: q.r, c: q.c };
+    const list = getSelectionList();
+    if (q.r === -1 && list.length >= 2 && isSelected(tok) && !panImgMode && !ev.altKey) {
+      startMultiMove(list, p, snap, { clickedItem: tok });
+      render(); return;
+    }
+    setSingleSel(tok);
     if (q.r === -1 && ((!panImgMode && !ev.altKey) || !q.cell.imgId)) {
       startFrameMove(q, p, snap);
     } else {
@@ -2440,7 +3087,11 @@ function onDown(ev) {
     showTab('element'); render();
     return;
   }
-  sel = null;
+  if (ev.shiftKey && !ev.altKey && !ctrl) {
+    drag = { kind: 'marquee', start: p, end: p, additive: false, snap: null };
+    return;
+  }
+  clearSel();
   drag = { kind: 'pan', sx: ev.clientX, sy: ev.clientY, ox: view.ox, oy: view.oy, snap };
   refreshAll();
 }
@@ -2462,6 +3113,8 @@ function onMove(ev) {
     }
     return;
   }
+  if (drag.kind === 'marquee') { drag.end = p; scheduleRender(); return; }
+  if (drag.kind === 'multiMove') { multiMove(p, ev); return; }
   if (drag.kind === 'edge') { edgeMove(p, ev); return; }
   if (drag.kind.startsWith('frame')) { frameMove(p,ev); return; }
   if (drag.kind === 'pan') {
@@ -2484,7 +3137,7 @@ function onMove(ev) {
   if (drag.kind === 'move') {
     let mdx = p.x - drag.x0, mdy = p.y - drag.y0;
     let axis = null;
-    if (ev.shiftKey) { const lk = lockAxis(mdx, mdy, true); mdx = lk.dx; mdy = lk.dy; axis = lk.axis; }
+    if (ev.shiftKey && !(ev.ctrlKey || ev.metaKey)) { const lk = lockAxis(mdx, mdy, true); mdx = lk.dx; mdy = lk.dy; axis = lk.axis; }
     const sn = computeSnap(el, drag.box.x + mdx, drag.box.y + mdy, !isSnapOn(ev), axis);
     const dx = sn.x - drag.box.x, dy = sn.y - drag.box.y;
     el.x = sn.x;
@@ -2542,7 +3195,40 @@ function onUp(ev) {
   if (drag.kind.startsWith('mask')) { maskUp(cancelled); return; }
   const snap = drag.snap;
   if (drag.kind === 'edge') hoverEdge = null;
-  if (cancelled && snap) { restoreSnap(snap); drag = null; sel = null; refreshAll(); return; }
+  if (cancelled && snap) { restoreSnap(snap); drag = null; clearSel(); refreshAll(); return; }
+  if (drag.kind === 'marquee') {
+    const x1 = Math.min(drag.start.x, drag.end.x), y1 = Math.min(drag.start.y, drag.end.y);
+    const x2 = Math.max(drag.start.x, drag.end.x), y2 = Math.max(drag.start.y, drag.end.y);
+    const hits = [];
+    if (x2 - x1 > 1.2 || y2 - y1 > 1.2) {
+      const overlaps = b => b && b.x + b.w >= x1 && b.x <= x2 && b.y + b.h >= y1 && b.y <= y2;
+      if (S.freeFrames) computePanels().forEach(p => { if (overlaps(p)) hits.push({ kind: 'panel', r: -1, c: p.c }); });
+      foregrounds().forEach(p => { if (overlaps(p)) hits.push({ kind: 'panel', r: -2, c: p.c }); });
+      S.elements.forEach(e => { if (overlaps(e)) hits.push({ kind: 'el', id: e.id }); });
+    }
+    const additive = drag.additive;
+    const base = additive ? getSelectionList() : [];
+    drag = null;
+    if (hits.length || !additive) setMultiSel([...base, ...hits]);
+    showTab('element'); render();
+    return;
+  }
+  const startPt = drag.start || (drag.x0 != null ? { x: drag.x0, y: drag.y0 } : null);
+  const movedDist = startPt ? Math.hypot(toPage(ev).x - startPt.x, toPage(ev).y - startPt.y) : 1;
+  if (drag.dupDrag) {
+    drag = null;
+    if (movedDist < 0.5 && snap) { restoreSnap(snap); refreshAll(); return; }
+    if (snap) pushSnap(snap);
+    refreshAll();
+    toast('已复制一份并移动');
+    return;
+  }
+  if (drag.kind === 'multiMove' && drag.clickedItem && movedDist < 0.5) {
+    setSingleSel(drag.clickedItem);
+    drag = null;
+    refreshAll();
+    return;
+  }
   if (drag.kind==='frameRect') {
     const {start:a,end:b}=drag;drag=null;
     if (Math.abs(a.x-b.x)>3 && Math.abs(a.y-b.y)>3) addFreeFrame(rectPoints(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(a.x-b.x),Math.abs(a.y-b.y)),snap);
@@ -2617,7 +3303,7 @@ canvas.addEventListener('dblclick', ev => {
   if (tool !== 'select') return;
   const el = hitElement(toPage(ev));
   if (!el) return;
-  sel = { kind: 'el', id: el.id };
+  setSingleSel({ kind: 'el', id: el.id });
   tab = 'element';
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'element'));
   renderSidebar();
@@ -2633,29 +3319,37 @@ canvas.addEventListener('wheel', e => {
 
 let nudgeTimer = null, nudgeKey = null;
 function nudgeSelection(dx, dy) {
-  if (!sel) return false;
-  const key = sel.kind === 'el' ? 'el:' + sel.id : `p:${sel.r}:${sel.c}`;
+  const list = getSelectionList();
+  if (!list.length) return false;
+  const key = list.map(selKey).join(',');
   const needPush = nudgeKey !== key || !nudgeTimer;
   const before = needPush ? dump() : null;
-  if (sel.kind === 'el') {
-    const el = getSelEl();
-    if (!el) return false;
-    el.x += dx; el.y += dy;
-    if (el.tail) { el.tail.x += dx; el.tail.y += dy; }
-    if (el.focusPt) { el.focusPt.x += dx; el.focusPt.y += dy; }
-  } else if (sel.kind === 'panel') {
-    const p = panelAt(sel.r, sel.c);
-    if (!p) return false;
-    if (p.r < 0) {
-      p.cell.points = p.cell.points.map(q => ({ x: q.x + dx, y: q.y + dy }));
-    } else if (p.cell.imgId) {
-      p.cell.ox = (p.cell.ox || 0) + dx;
-      p.cell.oy = (p.cell.oy || 0) + dy;
-    } else {
-      toast('规则网格请先点「转为自由分镜」再移动位置');
-      return false;
+  let moved = false;
+  for (const s of list) {
+    if (s.kind === 'el') {
+      const el = S.elements.find(e => e.id === s.id);
+      if (!el) continue;
+      el.x += dx; el.y += dy;
+      if (el.tail) { el.tail.x += dx; el.tail.y += dy; }
+      if (el.focusPt) { el.focusPt.x += dx; el.focusPt.y += dy; }
+      moved = true;
+    } else if (s.kind === 'panel') {
+      const p = panelAt(s.r, s.c);
+      if (!p) continue;
+      if (p.r < 0) {
+        p.cell.points = p.cell.points.map(q => ({ x: q.x + dx, y: q.y + dy }));
+        moved = true;
+      } else if (list.length === 1 && p.cell.imgId) {
+        p.cell.ox = (p.cell.ox || 0) + dx;
+        p.cell.oy = (p.cell.oy || 0) + dy;
+        moved = true;
+      } else if (list.length === 1) {
+        toast('规则网格请先点「转为自由分镜」再移动位置');
+        return false;
+      }
     }
   }
+  if (!moved) return false;
   if (needPush) { pushSnap(before); nudgeKey = key; }
   clearTimeout(nudgeTimer);
   nudgeTimer = setTimeout(() => { nudgeTimer = null; nudgeKey = null; renderSidebar(); }, 500);
@@ -2664,22 +3358,57 @@ function nudgeSelection(dx, dy) {
 }
 
 window.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && !e.altKey) {
+    const kl = e.key.toLowerCase();
+    if (kl === 's') { e.preventDefault(); saveProject(e.shiftKey); return; }
+    if (kl === 'o') { e.preventDefault(); openProject(); return; }
+    if (kl === 'e') { e.preventDefault(); exportPNG(); return; }
+  }
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  const modal = $('#shortcutModal');
+  if (modal && !modal.hidden) {
+    if (e.key === 'Escape' || e.key === '?' || (e.shiftKey && e.key === '/')) {
+      e.preventDefault(); modal.hidden = true;
+    }
+    return;
+  }
+  if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+    e.preventDefault();
+    if (modal) modal.hidden = false;
+    return;
+  }
+  if (e.code === 'Space' && !mod && !e.altKey) {
+    e.preventDefault();
+    spacePan = true;
+    if (!drag) stage.style.cursor = 'grab';
+    return;
+  }
+  if (e.key === 'Tab' && !mod && !e.altKey) {
+    e.preventDefault();
+    $('#side')?.classList.toggle('collapsed');
+    render();
+    return;
+  }
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     const step = e.shiftKey ? 5 : (e.altKey ? 0.1 : 0.5);
     const dx = e.key === 'ArrowLeft' ? -step : (e.key === 'ArrowRight' ? step : 0);
     const dy = e.key === 'ArrowUp' ? -step : (e.key === 'ArrowDown' ? step : 0);
-    if (sel) { e.preventDefault(); nudgeSelection(dx, dy); }
+    if (getSelectionList().length) { e.preventDefault(); nudgeSelection(dx, dy); }
     return;
   }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !window.getSelection()?.toString() && sel) { e.preventDefault(); copySel(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x' && !window.getSelection()?.toString() && sel) { e.preventDefault(); cutSel(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && clipData) { e.preventDefault(); pasteSel(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSel(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); return; }
+  if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(); return; }
+  if (mod && e.key === '0') { e.preventDefault(); fitView(); return; }
+  if (mod && e.key === '1') { e.preventDefault(); setZoom(1); return; }
+  if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); setZoom(view.zoom * 1.2); return; }
+  if (mod && e.key === '-') { e.preventDefault(); setZoom(view.zoom / 1.2); return; }
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if (mod && e.key.toLowerCase() === 'c' && !window.getSelection()?.toString() && getSelectionList().length) { e.preventDefault(); copySel(); return; }
+  if (mod && e.key.toLowerCase() === 'x' && !window.getSelection()?.toString() && getSelectionList().length) { e.preventDefault(); cutSel(); return; }
+  if (mod && e.key.toLowerCase() === 'v' && clipData) { e.preventDefault(); pasteSel(); return; }
+  if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSel(); return; }
   if (isMaskTool() && e.key === 'Escape') { e.preventDefault(); drag = null; cancelMask(); render(); return; }
   if (isMaskTool() && e.key === 'Enter') { e.preventDefault(); if (maskDraft?.closed) applyMask(maskDraft.mode || 'keep'); else closeMask(); return; }
   if (tool === 'pen' && maskDraft && (e.key === 'Backspace' || e.key === 'Delete')) {
@@ -2690,6 +3419,9 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && tool==='poly') { polygonDraft=[];polygonHover=null;render();return; }
   if (e.key === 'Enter' && tool==='poly') { e.preventDefault(); if (polygonDraft.length>=3) addFreeFrame(polygonDraft);return; }
   if (e.key === 'Backspace' && tool==='poly') { e.preventDefault();polygonDraft.pop();render();return; }
+  if (!mod && !e.altKey && (e.key === '[' || e.key === '{')) { e.preventDefault(); moveLayerOrder(e.shiftKey ? 'bottom' : 'down'); return; }
+  if (!mod && !e.altKey && (e.key === ']' || e.key === '}')) { e.preventDefault(); moveLayerOrder(e.shiftKey ? 'top' : 'up'); return; }
+  if (!mod && !e.altKey && e.key.toLowerCase() === 'h') { $('#btnSnapToggle')?.click(); return; }
   if (e.key === 'f') { setTool('frame'); return; }
   if (e.key === 'g') { setTool('poly'); return; }
   if (e.key === 'l') { setTool('lasso'); return; }
@@ -2699,8 +3431,15 @@ window.addEventListener('keydown', e => {
   if (e.key === 'b') { setTool('balloon'); }
   if (e.key === 't') { setTool('text'); }
   if (e.key === 'x') { setTool('fx'); }
-  if (e.key === 'Escape') { sel = null; refreshAll(); }
+  if (e.key === 'Escape') { clearSel(); refreshAll(); }
 });
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space') {
+    spacePan = false;
+    if (!drag) stage.style.cursor = tool === 'select' ? 'default' : 'crosshair';
+  }
+});
+window.addEventListener('blur', () => { spacePan = false; });
 
 /* --------------------------------------------------------------- 元素 */
 function makeBalloon(x, y) {
@@ -2757,6 +3496,7 @@ function applyTextPreset(el, key) {
   const snap = dump();
   Object.assign(el, JSON.parse(JSON.stringify(p.patch)));
   if (el.type === 'text' && el.shape === 'none') delete el.shape;
+  if (el.font) recordRecentFont(el.font);
   ensureWebFont(el.font, el.text);
   pushSnap(snap); refreshAll();
 }
@@ -2793,16 +3533,147 @@ function elOrder(action) {
   else return;
   pushSnap(snap); refreshAll();
 }
-function deleteSel() {
-  if (selectedPanel()?.r < 0) { orderOrRemove('remove'); return; }
-  if (sel && sel.kind === 'el') {
-    const snap = dump();
-    S.elements = S.elements.filter(e => e.id !== sel.id);
-    sel = null; pushSnap(snap); refreshAll();
+function moveLayerOrder(action) {
+  if (getSelectionList().length !== 1) return;
+  if (sel?.kind === 'el') { elOrder(action); return; }
+  if (sel?.kind === 'panel' && sel.r < 0) {
+    const map = { up: 'raise', down: 'lower', top: 'top', bottom: 'bottom' };
+    orderOrRemove(map[action] || action);
   }
+}
+function alignSelection(mode) {
+  const list = getSelectionList();
+  if (list.length < 2) return;
+  const entries = [];
+  for (const s of list) {
+    const b = itemBounds(s);
+    if (!b) continue;
+    if (s.kind === 'el') {
+      const el = S.elements.find(e => e.id === s.id);
+      if (el) entries.push({ kind: 'el', el, b });
+    } else if (s.kind === 'panel' && s.r < 0) {
+      const p = panelAt(s.r, s.c);
+      if (p) entries.push({ kind: 'panel', cell: p.cell, b });
+    }
+  }
+  if (entries.length < 2) { toast('规则网格请先转为自由分镜后再对齐'); return; }
+  const snap = dump();
+  const minX = Math.min(...entries.map(e => e.b.x));
+  const maxX = Math.max(...entries.map(e => e.b.x + e.b.w));
+  const minY = Math.min(...entries.map(e => e.b.y));
+  const maxY = Math.max(...entries.map(e => e.b.y + e.b.h));
+  const cxAll = (minX + maxX) / 2, cyAll = (minY + maxY) / 2;
+  const shiftEntry = (ent, dx, dy) => {
+    if (!dx && !dy) return;
+    if (ent.kind === 'el') {
+      ent.el.x += dx; ent.el.y += dy;
+      if (ent.el.tail) { ent.el.tail.x += dx; ent.el.tail.y += dy; }
+      if (ent.el.focusPt) { ent.el.focusPt.x += dx; ent.el.focusPt.y += dy; }
+    } else {
+      ent.cell.points = ent.cell.points.map(q => ({ x: q.x + dx, y: q.y + dy }));
+    }
+  };
+  if (mode === 'left') entries.forEach(e => shiftEntry(e, minX - e.b.x, 0));
+  else if (mode === 'right') entries.forEach(e => shiftEntry(e, maxX - (e.b.x + e.b.w), 0));
+  else if (mode === 'centerX') entries.forEach(e => shiftEntry(e, cxAll - (e.b.x + e.b.w / 2), 0));
+  else if (mode === 'top') entries.forEach(e => shiftEntry(e, 0, minY - e.b.y));
+  else if (mode === 'bottom') entries.forEach(e => shiftEntry(e, 0, maxY - (e.b.y + e.b.h)));
+  else if (mode === 'centerY') entries.forEach(e => shiftEntry(e, 0, cyAll - (e.b.y + e.b.h / 2)));
+  else if (mode === 'distH' && entries.length >= 3) {
+    const sorted = [...entries].sort((a, b) => a.b.x - b.b.x);
+    const totalW = sorted.reduce((s, e) => s + e.b.w, 0);
+    const gap = ((maxX - minX) - totalW) / (sorted.length - 1);
+    let curX = minX;
+    sorted.forEach(e => { shiftEntry(e, curX - e.b.x, 0); curX += e.b.w + gap; });
+  } else if (mode === 'distV' && entries.length >= 3) {
+    const sorted = [...entries].sort((a, b) => a.b.y - b.b.y);
+    const totalH = sorted.reduce((s, e) => s + e.b.h, 0);
+    const gap = ((maxY - minY) - totalH) / (sorted.length - 1);
+    let curY = minY;
+    sorted.forEach(e => { shiftEntry(e, 0, curY - e.b.y); curY += e.b.h + gap; });
+  }
+  pushSnap(snap); refreshAll();
+}
+function cloneSelectionItems(items, offset = 0) {
+  let mapped = items.map(s => ({ ...s }));
+  if (mapped.some(s => s.kind === 'panel' && s.r >= 0)) {
+    const gridToIdx = s => S.rows.slice(0, s.r).reduce((n, row) => n + row.cells.length, 0) + s.c;
+    const convMap = new Map();
+    mapped.forEach(s => { if (s.kind === 'panel' && s.r >= 0) convMap.set(selKey(s), gridToIdx(s)); });
+    convertFrames();
+    mapped = mapped.map(s => (s.kind === 'panel' && s.r >= 0) ? { kind: 'panel', r: -1, c: convMap.get(selKey(s)) } : s);
+  }
+  const out = [];
+  for (const s of mapped) {
+    if (s.kind === 'el') {
+      const src = S.elements.find(e => e.id === s.id);
+      if (!src) continue;
+      const c = JSON.parse(JSON.stringify(src));
+      c.id = uid();
+      c.x += offset; c.y += offset;
+      if (c.tail) { c.tail.x += offset; c.tail.y += offset; }
+      if (c.focusPt) { c.focusPt.x += offset; c.focusPt.y += offset; }
+      S.elements.push(c);
+      out.push({ kind: 'el', id: c.id });
+    } else if (s.kind === 'panel' && s.r < 0) {
+      const src = panelAt(s.r, s.c);
+      if (!src) continue;
+      const cell = structuredClone(src.cell);
+      cell.points = cell.points.map(q => ({ x: q.x + offset, y: q.y + offset }));
+      const list = s.r === -2 ? (S.foregrounds ||= []) : (S.freeFrames ||= []);
+      list.push(cell);
+      out.push({ kind: 'panel', r: s.r, c: list.length - 1 });
+    }
+  }
+  return out;
+}
+function deleteSel() {
+  const list = getSelectionList();
+  if (!list.length) return;
+  if (list.length === 1) {
+    if (selectedPanel()?.r < 0) { orderOrRemove('remove'); return; }
+    if (sel && sel.kind === 'el') {
+      const snap = dump();
+      S.elements = S.elements.filter(e => e.id !== sel.id);
+      clearSel(); pushSnap(snap); refreshAll();
+    }
+    return;
+  }
+  const snap = dump();
+  const elIds = new Set(list.filter(s => s.kind === 'el').map(s => s.id));
+  if (elIds.size) S.elements = S.elements.filter(e => !elIds.has(e.id));
+  const rmFree = list.filter(s => s.kind === 'panel' && s.r === -1).map(s => s.c).sort((a, b) => b - a);
+  rmFree.forEach(idx => { if (S.freeFrames?.[idx]) S.freeFrames.splice(idx, 1); });
+  const rmFg = list.filter(s => s.kind === 'panel' && s.r === -2).map(s => s.c).sort((a, b) => b - a);
+  rmFg.forEach(idx => { if (S.foregrounds?.[idx]) S.foregrounds.splice(idx, 1); });
+  clearSel(); pushSnap(snap); refreshAll();
 }
 let clipData = null;
 function copySel() {
+  const list = getSelectionList();
+  if (list.length >= 2) {
+    const els = [], panels = [], imgs = new Map();
+    for (const s of list) {
+      if (s.kind === 'el') {
+        const el = S.elements.find(e => e.id === s.id);
+        if (el) els.push(JSON.parse(JSON.stringify(el)));
+      } else if (s.kind === 'panel') {
+        const p = panelAt(s.r, s.c);
+        if (!p) continue;
+        const cellCopy = p.r >= 0 ? { ...p.cell, points: rectPoints(p.x, p.y, p.w, p.h) } : structuredClone(p.cell);
+        delete cellCopy.w;
+        if (cellCopy.imgId && !imgs.has(cellCopy.imgId)) {
+          const im = S.images.find(i => i.id === cellCopy.imgId);
+          if (im) imgs.set(im.id, { ...im });
+        }
+        panels.push({ foreground: p.r === -2, data: structuredClone(cellCopy) });
+      }
+    }
+    clipData = { kind: 'multi', els, panels, imgAssets: [...imgs.values()], pasteCount: 0 };
+    renderSidebar();
+    toast(`已复制 ${els.length + panels.length} 个对象（Ctrl+V 粘贴）`);
+    return true;
+  }
   const el = getSelEl();
   if (el) {
     clipData = { kind: 'el', data: JSON.parse(JSON.stringify(el)), pasteCount: 0 };
@@ -2832,8 +3703,9 @@ function copySel() {
   return false;
 }
 function cutSel() {
+  const list = getSelectionList();
   if (!copySel()) return false;
-  if (sel?.kind === 'el' || selectedPanel()?.r < 0) {
+  if (list.length >= 2 || sel?.kind === 'el' || selectedPanel()?.r < 0) {
     deleteSel();
     toast('已剪切（Ctrl+V 粘贴）');
     return true;
@@ -2846,6 +3718,42 @@ function pasteSel() {
   const snap = dump();
   clipData.pasteCount = (clipData.pasteCount || 0) + 1;
   const rawOff = 6 * clipData.pasteCount;
+  if (clipData.kind === 'multi') {
+    for (const rec of (clipData.imgAssets || [])) {
+      if (!S.images.some(i => i.id === rec.id)) {
+        S.images.push({ ...rec });
+        if (!imgCache.has(rec.id)) {
+          const im = new Image();
+          im.onload = () => { imgCache.set(rec.id, im); render(); };
+          im.src = rec.url;
+        }
+      }
+    }
+    if (clipData.panels.some(p => !p.foreground) && !S.freeFrames) convertFrames();
+    const newSel = [];
+    for (const srcEl of clipData.els) {
+      const c = JSON.parse(JSON.stringify(srcEl));
+      c.id = uid();
+      c.x += rawOff; c.y += rawOff;
+      if (c.tail) { c.tail.x += rawOff; c.tail.y += rawOff; }
+      if (c.focusPt) { c.focusPt.x += rawOff; c.focusPt.y += rawOff; }
+      if (c.font) ensureWebFont(c.font, c.text);
+      S.elements.push(c);
+      newSel.push({ kind: 'el', id: c.id });
+    }
+    for (const srcP of clipData.panels) {
+      const cell = structuredClone(srcP.data);
+      cell.points.forEach(q => { q.x += rawOff; q.y += rawOff; });
+      const list = srcP.foreground ? (S.foregrounds ||= []) : (S.freeFrames ||= []);
+      list.push(cell);
+      newSel.push({ kind: 'panel', r: srcP.foreground ? -2 : -1, c: list.length - 1 });
+    }
+    setMultiSel(newSel);
+    tab = 'element';
+    pushSnap(snap); refreshAll();
+    toast(`已粘贴 ${newSel.length} 个对象`);
+    return true;
+  }
   if (clipData.kind === 'el') {
     const c = JSON.parse(JSON.stringify(clipData.data));
     c.id = uid();
@@ -2857,7 +3765,7 @@ function pasteSel() {
     if (c.focusPt) { c.focusPt.x += dx; c.focusPt.y += dy; }
     if (c.font) ensureWebFont(c.font, c.text);
     S.elements.push(c);
-    sel = { kind: 'el', id: c.id };
+    setSingleSel({ kind: 'el', id: c.id });
     tab = 'element';
   } else if (clipData.kind === 'panel') {
     if (clipData.imgAsset && !S.images.some(i => i.id === clipData.imgAsset.id)) {
@@ -2880,7 +3788,7 @@ function pasteSel() {
     cell.points.forEach(q => { q.x += dx; q.y += dy; });
     const list = clipData.foreground ? (S.foregrounds ||= []) : (S.freeFrames ||= []);
     list.push(cell);
-    sel = { kind: 'panel', r: clipData.foreground ? -2 : -1, c: list.length - 1 };
+    setSingleSel({ kind: 'panel', r: clipData.foreground ? -2 : -1, c: list.length - 1 });
     tab = 'element';
   }
   pushSnap(snap); refreshAll();
@@ -2889,6 +3797,15 @@ function pasteSel() {
 }
 
 function duplicateSel() {
+  const list = getSelectionList();
+  if (list.length >= 2) {
+    const snap = dump();
+    const clones = cloneSelectionItems(list, 6);
+    setMultiSel(clones);
+    pushSnap(snap); refreshAll();
+    toast(`已克隆 ${clones.length} 个对象`);
+    return;
+  }
   const p=selectedPanel();
   if (p) {
     const snap=dump();
@@ -2899,11 +3816,13 @@ function duplicateSel() {
       const cell = structuredClone(cur.cell);
       cell.points.forEach(q=>{q.x+=5;q.y+=5});
       S.freeFrames.push(cell);
-      selectPanel(frameBox(cell,-1,S.freeFrames.length-1));
-      pushSnap(snap);refreshAll();return;
+      setSingleSel({kind:'panel',r:-1,c:S.freeFrames.length-1});
+      showTab('element');pushSnap(snap);refreshAll();return;
     }
-    const cell=structuredClone(p.cell), list=p.foreground?S.foregrounds:S.freeFrames;
-    cell.points.forEach(q=>{q.x+=5;q.y+=5});list.push(cell);selectPanel(frameBox(cell,p.r,list.length-1));pushSnap(snap);refreshAll();return;
+    const cell=structuredClone(p.cell), arr=p.foreground?S.foregrounds:S.freeFrames;
+    cell.points.forEach(q=>{q.x+=5;q.y+=5});arr.push(cell);
+    setSingleSel({kind:'panel',r:p.r,c:arr.length-1});
+    showTab('element');pushSnap(snap);refreshAll();return;
   }
   const el = getSelEl();
   if (!el) return;
@@ -2914,7 +3833,7 @@ function duplicateSel() {
   if (c.tail) { c.tail.x += 6; c.tail.y += 6; }
   if (c.focusPt) { c.focusPt.x += 6; c.focusPt.y += 6; }
   S.elements.push(c);
-  sel = { kind: 'el', id: c.id };
+  setSingleSel({ kind: 'el', id: c.id });
   pushSnap(snap); refreshAll();
 }
 
@@ -2983,7 +3902,7 @@ function applyTemplate(key) {
   S.rows = JSON.parse(JSON.stringify(t.rows));
   panelOrder().forEach((p,i)=>{ if (images[i]) {const {points,w,noBorder,...props}=images[i];Object.assign(p.cell,props);} });
   fillEmptyPanels();
-  sel = null;
+  clearSel();
   pushSnap(snap);
   refreshAll();
 }
@@ -3054,25 +3973,57 @@ function assignToSel(imgId) {
 }
 
 /* --------------------------------------------------------------- 导出 */
+function computeAutoExportPpm() {
+  const panels = [...computePanels(), ...foregrounds()];
+  let maxPpm = 0, matched = 0;
+  for (const p of panels) {
+    const im = p.cell.imgId ? imgCache.get(p.cell.imgId) : null;
+    if (!im || !im.naturalWidth || !im.naturalHeight || p.w <= 0 || p.h <= 0) continue;
+    const fit = p.cell.fit || 'cover';
+    const base = fit === 'cover' ? Math.max(p.w / im.naturalWidth, p.h / im.naturalHeight) : Math.min(p.w / im.naturalWidth, p.h / im.naturalHeight);
+    const s = base * clamp(p.cell.zoom || 1, 0.25, 4);
+    const reqPpm = 1 / Math.max(1e-5, s);
+    if (reqPpm > maxPpm) maxPpm = reqPpm;
+    matched++;
+  }
+  if (!matched) return { pxPerMm: (S.page.dpi || 300) / 25.4, matched: 0, clamped: false };
+  const totalW = Math.max(1, S.page.w + (S.exp.bleed || 0) * 2);
+  const totalH = Math.max(1, S.page.h + (S.exp.bleed || 0) * 2);
+  const capPpm = Math.min(12000 / Math.max(totalW, totalH), Math.sqrt(85e6 / (totalW * totalH)));
+  return { pxPerMm: clamp(maxPpm, 1, capPpm), matched, clamped: maxPpm > capPpm };
+}
 function exportInfo() {
-  const m = S.exp.mode;
-  let pxPerMm, wpx, hpx;
-  if (m === 'width') {
+  const m = S.exp.mode || 'auto';
+  let pxPerMm, matched = 0, clamped = false;
+  if (m === 'auto') {
+    const auto = computeAutoExportPpm();
+    pxPerMm = auto.pxPerMm;
+    matched = auto.matched;
+    clamped = auto.clamped;
+  } else if (m === 'width') {
     pxPerMm = (S.exp.width || 2000) / S.page.w;
   } else {
     pxPerMm = (S.page.dpi || 300) / 25.4;
   }
-  wpx = Math.round((S.page.w + S.exp.bleed * 2) * pxPerMm);
-  hpx = Math.round((S.page.h + S.exp.bleed * 2) * pxPerMm);
+  const wpx = Math.round((S.page.w + S.exp.bleed * 2) * pxPerMm);
+  const hpx = Math.round((S.page.h + S.exp.bleed * 2) * pxPerMm);
   const effDpi = Math.round(pxPerMm * 25.4);
-  return { pxPerMm, wpx, hpx, effDpi };
+  return { pxPerMm, wpx, hpx, effDpi, matched, clamped, mode: m };
+}
+function expCardHtml() {
+  const info = exportInfo();
+  const autoNote = info.mode === 'auto'
+    ? (info.matched > 0
+      ? `<div style="margin-top:5px"><span class="pill ok">已匹配 ${info.matched} 格原图（不压画质）${info.clamped ? ' · 已按画布上限缩放' : ''}</span></div>`
+      : `<div class="mini" style="margin:4px 0 0">尚未导入分镜图，暂按 ${S.page.dpi || 300} dpi（导入后自动匹配原图）</div>`)
+    : '';
+  return `<div>最终像素：<b>${info.wpx} × ${info.hpx}</b></div>` +
+    `<div class="mini" style="margin:4px 0 0">等效 ${info.effDpi} dpi · 页面 ${S.page.w}×${S.page.h} mm${S.exp.bleed ? ` · 含 ${S.exp.bleed}mm 出血` : ''}</div>` +
+    autoNote;
 }
 function updateExpCard() {
   const card = $('#expCard');
-  if (!card) return;
-  const info = exportInfo();
-  card.innerHTML = `<div>最终像素：<b>${info.wpx} × ${info.hpx}</b></div>` +
-    `<div class="mini" style="margin:4px 0 0">等效 ${info.effDpi} dpi · 页面 ${S.page.w}×${S.page.h} mm${S.exp.bleed ? ` · 含 ${S.exp.bleed}mm 出血` : ''}</div>`;
+  if (card) card.innerHTML = expCardHtml();
 }
 async function pngWithDensity(blob, pxPerMm) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -3099,9 +4050,25 @@ async function pngWithDensity(blob, pxPerMm) {
   return new Blob(parts, { type: 'image/png' });
 }
 async function exportPNG() {
+  closeInlineEditor(true);
   const { pxPerMm, wpx, hpx } = exportInfo();
-  if (wpx < 16 || hpx < 16) { toast('输出尺寸太小'); return; }
-  if (wpx * hpx > 90e6) { toast('输出超过 9000 万像素，先降低 DPI'); return; }
+  if (wpx < 16 || hpx < 16) { toast('输出尺寸太小'); return false; }
+  if (wpx * hpx > 90e6) { toast('输出超过 9000 万像素，先降低 DPI'); return false; }
+  const baseName = (currentFileName || 'manga-page').replace(/\.json$/i, '') || 'manga-page';
+  const suggestedName = baseName + '-' + wpx + 'x' + hpx + '.png';
+  let saveHandle = null;
+  if (canUseFilePicker('save')) {
+    try {
+      saveHandle = await pickSaveTarget({
+        suggestedName,
+        types: [{ description: 'PNG 图片', accept: { 'image/png': ['.png'] } }],
+        startIn: lastExportHandle || currentFileHandle || undefined
+      });
+    } catch (err) {
+      if (err && err.name === 'AbortError') return false;
+      saveHandle = null;
+    }
+  }
   const needFonts = (S.elements || []).filter(e => e.font && WEB_FONTS[firstFontName(e.font)]);
   if (needFonts.length) await Promise.all(needFonts.map(e => ensureWebFont(e.font, e.text, true)));
   const c = document.createElement('canvas');
@@ -3113,41 +4080,115 @@ async function exportPNG() {
   ctx.fillStyle = S.page.bg;
   ctx.fillRect(-bleed, -bleed, S.page.w + bleed * 2, S.page.h + bleed * 2);
   drawScene(ctx);
-  c.toBlob(async b => {
-    if (!b) { toast('导出失败'); return; }
-    try { b = await pngWithDensity(b, pxPerMm); }
-    catch { toast('写入 PNG 分辨率失败'); return; }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(b);
-    a.download = 'manga-page-' + wpx + 'x' + hpx + '.png';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('已导出 ' + wpx + '×' + hpx + ' px');
-  }, 'image/png');
+  let b = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+  if (!b) { toast('导出失败'); return false; }
+  try { b = await pngWithDensity(b, pxPerMm); }
+  catch { toast('写入 PNG 分辨率失败'); return false; }
+  if (saveHandle) {
+    try {
+      const writable = await saveHandle.createWritable();
+      await writable.write(b);
+      await writable.close();
+      lastExportHandle = saveHandle;
+      toast('已导出到 ' + (saveHandle.name || suggestedName) + '（' + wpx + '×' + hpx + ' px）');
+      return true;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return false;
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = suggestedName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(location.protocol === 'file:'
+    ? `已导出 ${wpx}×${hpx} px（双击「启动工作台.cmd」可在每次导出时选路径）`
+    : `已导出 ${wpx}×${hpx} px`);
+  return true;
 }
 
 /* -------------------------------------------------------- 工程存读 */
-function saveProject() {
-  const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
+async function saveProject(saveAs = false) {
+  closeInlineEditor(true);
+  const json = JSON.stringify(S);
+  if (canUseFilePicker('save')) {
+    try {
+      let handle = saveAs ? null : currentFileHandle;
+      if (handle && !(await ensureWritePermission(handle))) handle = null;
+      const isOverwrite = !!handle;
+      if (!handle) {
+        handle = await pickSaveTarget({
+          suggestedName: currentFileName || 'manga-page-project.json',
+          types: [{ description: '漫画工程文件', accept: { 'application/json': ['.json'] } }],
+          startIn: currentFileHandle || undefined
+        });
+      }
+      const writable = await handle.createWritable();
+      await writable.write(json);
+      await writable.close();
+      currentFileHandle = handle;
+      currentFileName = handle.name || currentFileName;
+      updateProjBadge();
+      renderSidebar();
+      toast(isOverwrite
+        ? '已直接覆盖原文件：' + currentFileName
+        : '工程已保存到：' + currentFileName + '（后续 Ctrl+S 直接覆盖）');
+      return true;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return false;
+    }
+  }
+  const blob = new Blob([json], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'manga-page-project.json';
+  a.download = currentFileName || 'manga-page-project.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('工程已保存（含图片，文件较大是正常的）');
+  toast(location.protocol === 'file:'
+    ? '工程已保存至下载目录（双击「启动工作台.cmd」可选路径并直接覆盖原文件）'
+    : '工程已保存（含图片，文件较大是正常的）');
+  return true;
 }
-function loadProject(file) {
+async function openProject() {
+  closeInlineEditor(true);
+  if (canUseFilePicker('open')) {
+    try {
+      const pickerOpts = {
+        types: [{ description: '漫画工程文件', accept: { 'application/json': ['.json'] } }]
+      };
+      if (currentFileHandle) pickerOpts.startIn = currentFileHandle;
+      const [handle] = await window.showOpenFilePicker(pickerOpts);
+      if (handle) {
+        currentFileHandle = handle;
+        const file = await handle.getFile();
+        currentFileName = file.name || currentFileName;
+        updateProjBadge();
+        loadProject(file, true);
+        return true;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return false;
+    }
+  }
+  $('#fileProj').click();
+  return true;
+}
+function loadProject(file, fromHandle = false) {
+  if (!fromHandle) currentFileHandle = null;
+  if (file?.name) currentFileName = file.name;
+  updateProjBadge();
   const rd = new FileReader();
   rd.onload = () => {
     try {
       const data = JSON.parse(rd.result);
       if (!data || !Array.isArray(data.rows) || !data.rows.length || !data.rows.every(row => Array.isArray(row?.cells) && row.cells.length) || !Array.isArray(data.images)) throw new Error('不是有效的漫画工程');
       S = Object.assign(defaultState(), data);
+      S.exp = Object.assign(defaultState().exp, data.exp || {});
       cancelMask(); inlineState = null; $('#inlineEditor').hidden = true;
       history = []; future = []; assets.clear(); fontAssets.clear(); imgCache.clear();
       S.elements = S.elements || [];
       S.customFonts = S.customFonts || [];
-      sel = null;
+      clearSel();
       awaitFontsAndImages();
       function awaitFontsAndImages() {
         const fontTasks = [
@@ -3266,10 +4307,19 @@ function buildLayoutTab() {
 function fontSelectHtml(curFont) {
   const esc = s => String(s || '').replace(/"/g, '&quot;');
   let found = false;
-  let opts = FONT_GROUPS.map(g =>
+  let opts = `<optgroup label="${recentFonts.length ? '最近使用的字体' : '最近使用的字体（选用后自动记录）'}">`;
+  if (recentFonts.length) {
+    opts += recentFonts.map(val => {
+      const hit = !found && val === curFont;
+      if (hit) found = true;
+      return `<option value="${esc(val)}" style="font-family:${esc(val)}" ${hit ? 'selected' : ''}>${fontLabelFor(val)}</option>`;
+    }).join('');
+  }
+  opts += `</optgroup>`;
+  opts += FONT_GROUPS.map(g =>
     `<optgroup label="${g.group}">` +
     g.items.map(it => {
-      const hit = it.value === curFont;
+      const hit = !found && it.value === curFont;
       if (hit) found = true;
       return `<option value="${esc(it.value)}" style="font-family:${esc(it.value)}" ${hit ? 'selected' : ''}>${it.label}</option>`;
     }).join('') +
@@ -3278,7 +4328,7 @@ function fontSelectHtml(curFont) {
   if (S.customFonts?.length) {
     opts += `<optgroup label="本地导入字体">` + S.customFonts.map(f => {
       const val = `"${f.family}",${DEFAULT_FONT}`;
-      const hit = val === curFont;
+      const hit = !found && val === curFont;
       if (hit) found = true;
       return `<option value="${esc(val)}" style="font-family:${esc(val)}" ${hit ? 'selected' : ''}>${f.name}</option>`;
     }).join('') + `</optgroup>`;
@@ -3287,6 +4337,33 @@ function fontSelectHtml(curFont) {
     opts += `<option value="${esc(curFont)}" selected>自定义：${curFont.slice(0, 22)}</option>`;
   }
   return `<select data-t="el" data-k="font">${opts}</select>`;
+}
+
+function customPresetsHtml(selectedEl) {
+  let h = `<div class="sec-bar"><h3 class="sec">我的角色 / 文本框预设（${customPresets.length}）</h3>` +
+    `<span style="display:flex;gap:4px"><button class="btn-xs" data-act="importPresets" title="导入本地备份 JSON">导入</button>` +
+    `<button class="btn-xs" data-act="exportPresets" ${customPresets.length ? '' : 'disabled'} title="导出全部自定义预设 JSON">导出</button></span></div>`;
+  if (selectedEl) {
+    h += `<div class="row" style="gap:5px"><input type="text" id="customPresetName" placeholder="命名预设（如：女主对话 / 旁白）" maxlength="32" style="flex:1">` +
+      `<button class="btn-xs primary" data-act="saveCustomPreset" style="flex:none">保存预设</button></div>`;
+  }
+  if (customPresets.length) {
+    h += `<div class="cp-list">` + customPresets.map(p => {
+      const act = selectedEl ? 'applyCustomPreset' : 'spawnCustomPreset';
+      const title = selectedEl ? '点此把预设样式套用到当前框（右侧 ＋ 可直接新建）' : '点此用该预设直接新建文本框';
+      const tag = p.type === 'balloon' ? '气泡' : '无框';
+      return `<div class="cp-item">` +
+        `<button class="cp-main" data-act="${act}" data-id="${escHtml(p.id)}" title="${title}">` +
+        `<span class="fx-dot" style="background:${presetDotFor(p)}"></span>` +
+        `<span class="cp-name">${escHtml(p.name)}</span><span class="cp-tag">${tag}</span></button>` +
+        (selectedEl ? `<button class="cp-act" data-act="spawnCustomPreset" data-id="${escHtml(p.id)}" title="用此预设新建文本框">＋</button>` : '') +
+        `<button class="cp-act danger" data-act="delCustomPreset" data-id="${escHtml(p.id)}" title="删除预设">×</button>` +
+        `</div>`;
+    }).join('') + `</div>`;
+  } else {
+    h += `<div class="mini">调好字体、字色、描边或气泡后输入名称保存；新建页面也可直接点击列表快速调用。</div>`;
+  }
+  return h;
 }
 
 function buildElementTab() {
@@ -3310,6 +4387,34 @@ function buildElementTab() {
     h += `<div class="mini">点缩略图 → 放进选中的格子。也可以在画面上直接把图拖进格子（拖动 = 平移画面）。</div>`;
   } else {
     h += `<div class="mini">还没有图片。导入后会按顺序自动填进空格子。</div>`;
+  }
+
+  /* 选中对象的属性（单选 / 多选） */
+  const selList = getSelectionList();
+  if (selList.length >= 2) {
+    const nEl = selList.filter(s => s.kind === 'el').length;
+    const nPanel = selList.filter(s => s.kind === 'panel').length;
+    h += `<h3 class="sec">已多选 ${selList.length} 个对象</h3>`;
+    h += `<div class="card">
+      <div class="mini" style="margin:0 0 8px">包含：${nEl} 个元素 · ${nPanel} 个分镜（拖动任意已选对象或按方向键可整体移动；Ctrl+Shift+拖动 可整体复制移动）</div>
+      <div class="align-grid">
+        <button class="btn-xs" data-act="align" data-v="left">左对齐</button>
+        <button class="btn-xs" data-act="align" data-v="centerX">水平居中</button>
+        <button class="btn-xs" data-act="align" data-v="right">右对齐</button>
+        <button class="btn-xs" data-act="align" data-v="top">顶对齐</button>
+        <button class="btn-xs" data-act="align" data-v="centerY">垂直居中</button>
+        <button class="btn-xs" data-act="align" data-v="bottom">底对齐</button>
+      </div>
+      ${selList.length >= 3 ? `<div class="row"><button class="btn-xs" data-act="align" data-v="distH" style="flex:1">水平等距分布</button><button class="btn-xs" data-act="align" data-v="distV" style="flex:1">垂直等距分布</button></div>` : ''}
+      <div class="row wrap" style="margin-bottom:0">
+        <button data-act="copySel" title="Ctrl+C">复制</button>
+        <button data-act="pasteSel" ${clipData ? '' : 'disabled'} title="Ctrl+V">粘贴</button>
+        <button data-act="dup" title="Ctrl+D">克隆</button>
+        <button data-act="clearSel">取消多选</button>
+        <button data-act="del" class="danger" style="flex:1">删除全部</button>
+      </div>
+    </div>`;
+    return h;
   }
 
   /* 选中格子的属性 */
@@ -3383,6 +4488,7 @@ function buildElementTab() {
           <button data-act="maskEdit">编辑路径</button><button data-act="maskRemove">移除遮罩</button></div>`;
       }
       if (!p.foreground) h += `<div class="row"><button data-act="clearImg" class="danger" style="flex:1">清空这格的图片</button></div>`;
+      if (customPresets.length) h += customPresetsHtml(null);
     }
   }
 
@@ -3438,6 +4544,7 @@ function buildElementTab() {
       </div>
     </details>`;
 
+    h += customPresetsHtml(el);
     h += `<h3 class="sec">一键特效预设</h3><div class="fx-chips">` +
       Object.entries(TEXT_PRESETS).map(([k, p]) => `<button class="fx-chip" data-act="textPreset" data-v="${k}"><span class="fx-dot" style="background:${p.dot}"></span><span>${p.label}</span></button>`).join('') +
       `</div>`;
@@ -3513,7 +4620,7 @@ function buildElementTab() {
     }
     h += `<div class="row wrap"><button class="btn-xs" data-act="elTop">置顶</button><button class="btn-xs" data-act="elUp">上移</button><button class="btn-xs" data-act="elDown">下移</button><button class="btn-xs" data-act="elBottom">置底</button></div>`;
     h += `<div class="row wrap"><button data-act="copySel" title="Ctrl+C">复制</button><button data-act="pasteSel" ${clipData ? '' : 'disabled'} title="Ctrl+V">粘贴</button><button data-act="dup" title="Ctrl+D">克隆</button><button data-act="del" class="danger" style="flex:1">删除</button></div>`;
-  } else if (!(sel && sel.kind === 'panel')) {
+  } else if (!selList.length) {
     h += `<h3 class="sec">快速添加元素</h3>
       <div class="row wrap">
         <button data-act="addNoborder">＋ 无框嵌字</button>
@@ -3523,20 +4630,24 @@ function buildElementTab() {
         <button data-act="addFx" data-v="sparkle">✦ 闪光</button>
       </div>
       <div class="mini">点分格可换图/加滤镜；双击文字或气泡可直接在画布编辑。工具：<span class="kbd">B</span> 气泡 · <span class="kbd">T</span> 文字 · <span class="kbd">X</span> 特效 · <span class="kbd">V</span> 选择。</div>`;
+    h += customPresetsHtml(null);
   }
   return h;
 }
 
 function buildExportTab() {
   const info = exportInfo();
-  const isDpi = S.exp.mode === 'dpi';
+  const mode = S.exp.mode || 'auto';
   let h = '';
   h += `<h3 class="sec">输出尺寸</h3>`;
-  h += `<div class="row">
-    <button data-act="mode" data-v="dpi" class="${isDpi ? 'on' : ''}" style="flex:1">按 DPI</button>
-    <button data-act="mode" data-v="width" class="${!isDpi ? 'on' : ''}" style="flex:1">按像素宽</button>
+  h += `<div class="row" style="gap:5px">
+    <button data-act="mode" data-v="auto" class="${mode === 'auto' ? 'on' : ''}" style="flex:1">匹配原图</button>
+    <button data-act="mode" data-v="dpi" class="${mode === 'dpi' ? 'on' : ''}" style="flex:1">按 DPI</button>
+    <button data-act="mode" data-v="width" class="${mode === 'width' ? 'on' : ''}" style="flex:1">按像素宽</button>
   </div>`;
-  if (isDpi) {
+  if (mode === 'auto') {
+    h += `<div class="mini">默认按已导入分镜的原图分辨率自动计算整页像素，1:1 保留画质不压缩。</div>`;
+  } else if (mode === 'dpi') {
     h += fld('DPI', `<input type="number" data-t="exp" data-k="dpi2" value="${S.page.dpi}" step="1" min="36" max="1200">`);
     h += `<div class="row" style="gap:5px">${[72, 150, 300, 600].map(d => `<button data-act="dpi" data-v="${d}" class="${S.page.dpi === d ? 'on' : ''}" style="flex:1">${d}</button>`).join('')}</div>`;
     h += `<div class="mini">B5 页面在 300 dpi 下是 2150×3035 px，印刷通常就用这个。</div>`;
@@ -3545,21 +4656,22 @@ function buildExportTab() {
     h += `<div class="mini">高度自动按页面比例算。网页/手机发布用 800–1600 就够。</div>`;
   }
   h += fld('出血 mm', `<input type="number" data-t="exp" data-k="bleed" value="${S.exp.bleed}" step="1" min="0" max="20">`);
-  h += `<div class="card" id="expCard">
-    <div>最终像素：<b>${info.wpx} × ${info.hpx}</b></div>
-    <div class="mini" style="margin:4px 0 0">等效 ${info.effDpi} dpi · 页面 ${S.page.w}×${S.page.h} mm${S.exp.bleed ? ` · 含 ${S.exp.bleed}mm 出血` : ''}</div>
-  </div>`;
-  h += `<div class="row"><button class="primary" data-act="export" style="flex:1;padding:9px">导出 PNG</button></div>`;
+  h += `<div class="card" id="expCard">${expCardHtml()}</div>`;
+  h += `<div class="row"><button class="primary" data-act="export" style="flex:1;padding:9px">导出 PNG (Ctrl+E)</button></div>`;
+  h += `<div class="mini">${canUseFilePicker('save') ? '每次导出 PNG 时都会弹出路径选择框，可自由指定保存位置与文件名。' : '本地直接打开受浏览器安全限制仅下载到默认目录；双击根目录「启动工作台.cmd」即可在保存/导出时自由选路径。'}</div>`;
   h += `<h3 class="sec">工程</h3>`;
-  h += `<div class="row"><button data-act="saveProj" style="flex:1">保存工程</button><button data-act="openProj" style="flex:1">打开工程</button></div>`;
-  h += `<div class="mini">工程是 JSON，里面含图片（base64），可以直接发给别人或备份。</div>`;
-  h += `<h3 class="sec">小抄</h3>
-  <div class="mini">
-  · 滚轮缩放，拖舞台空白处平移<br>
-  · 自由分镜拖内部移动，按住 <span class="kbd">Alt</span> 或开开关可平移格内图<br>
-  · 拖分镜/元素时按住 <span class="kbd">Shift</span> 锁定水平/垂直；方向键微调（0.5mm / Shift 5mm / Alt 0.1mm）<br>
-  · <span class="kbd">Ctrl+C</span> 复制 · <span class="kbd">Ctrl+X</span> 剪切 · <span class="kbd">Ctrl+V</span> 粘贴 · <span class="kbd">Ctrl+D</span> 克隆 · <span class="kbd">Del</span> 删除<br>
-  · <span class="kbd">Ctrl+Z</span> 撤销 / <span class="kbd">Ctrl+Y</span> 重做 · 竖排标点会自动移到格子右上
+  h += `<div class="row" style="gap:5px"><button data-act="saveProj" style="flex:1">保存 (Ctrl+S)</button><button data-act="saveAsProj" style="flex:1">另存为</button><button data-act="openProj" style="flex:1">打开 (Ctrl+O)</button></div>`;
+  if (currentFileHandle) {
+    h += `<div style="margin-bottom:6px"><span class="pill ok">已关联：${escHtml(currentFileName)} · Ctrl+S 直接覆盖</span></div>`;
+  }
+  h += `<div class="mini">工程是 JSON，含图片与布局；首次保存可选路径，之后同工程点「保存」或按 <span class="kbd">Ctrl+S</span> 直接覆盖原文件，<span class="kbd">Ctrl+Shift+S</span> 可另存到新路径。</div>`;
+  h += `<h3 class="sec">小抄</h3>`;
+  h += `<div class="mini">
+  · 滚轮缩放，拖舞台空白处或按住 <span class="kbd">Space</span> 平移<br>
+  · <span class="kbd">Ctrl+点击</span> 多选 · <span class="kbd">Shift+拖</span> 框选 · <span class="kbd">Ctrl+A</span> 全选<br>
+  · <span class="kbd">Ctrl+Shift+拖动</span> 复制一份并移动；纯 <span class="kbd">Shift</span> 拖动锁定水平/垂直<br>
+  · 方向键微调（0.5mm / Shift 5mm / Alt 0.1mm）· <span class="kbd">[</span>/<span class="kbd">]</span> 调整图层顺序<br>
+  · <span class="kbd">Ctrl+C/X/V/D</span> 复制/剪切/粘贴/克隆 · <span class="kbd">H</span> 吸附 · <span class="kbd">Tab</span> 侧栏 · <span class="kbd">?</span> 快捷键
   </div>`;
   return h;
 }
@@ -3678,6 +4790,12 @@ $('#tabBody').addEventListener('click', ev => {
     case 'shadowOn': if (el) { el.shadowOn = !el.shadowOn; pushSnap(snap); refreshAll(); } return;
     case 'backdrop': if (el) { el.backdrop = b.dataset.v; pushSnap(snap); refreshAll(); } return;
     case 'textPreset': applyTextPreset(el, b.dataset.v); return;
+    case 'saveCustomPreset': saveCurrentAsPreset(el, $('#customPresetName')?.value); return;
+    case 'applyCustomPreset': applyCustomPreset(el, b.dataset.id); return;
+    case 'spawnCustomPreset': spawnFromCustomPreset(b.dataset.id); return;
+    case 'delCustomPreset': deleteCustomPreset(b.dataset.id); return;
+    case 'exportPresets': exportCustomPresets(); return;
+    case 'importPresets': $('#filePresets').click(); return;
     case 'toggleBorderless': toggleBorderless(el); return;
     case 'importFont': $('#fileFont').click(); return;
     case 'fxKind': if (el && el.type === 'fx') { el.fxKind = b.dataset.v; if (el.fxKind === 'sparkle' && el.color === '#111111') el.color = '#ffd95a'; pushSnap(snap); refreshAll(); } return;
@@ -3709,6 +4827,7 @@ $('#tabBody').addEventListener('click', ev => {
       if (el) {
         el.font = SFX_FONT; el.bold = true; el.size = Math.max(el.size, 10);
         el.outlineW = 0.8; el.outlineColor = '#ffffff'; el.vertical = true;
+        recordRecentFont(el.font);
         pushSnap(snap); refreshAll();
       }
       return;
@@ -3718,11 +4837,14 @@ $('#tabBody').addEventListener('click', ev => {
     case 'pasteSel': pasteSel(); return;
     case 'dup': duplicateSel(); return;
     case 'del': deleteSel(); return;
+    case 'align': alignSelection(b.dataset.v); return;
+    case 'clearSel': clearSel(); refreshAll(); return;
     case 'mode': S.exp.mode = b.dataset.v; pushSnap(snap); refreshAll(); return;
     case 'dpi': S.page.dpi = +b.dataset.v; pushSnap(snap); refreshAll(); return;
     case 'export': exportPNG(); return;
     case 'saveProj': saveProject(); return;
-    case 'openProj': $('#fileProj').click(); return;
+    case 'saveAsProj': saveProject(true); return;
+    case 'openProj': openProject(); return;
   }
 });
 
@@ -3764,7 +4886,7 @@ $('#tabBody').addEventListener('input', ev => {
     const e = getSelEl();
     if (e) {
       e[k] = v;
-      if (k === 'font') ensureWebFont(v, e.text);
+      if (k === 'font') { recordRecentFont(v); ensureWebFont(v, e.text); }
       render();
       if (k === 'fxMode' || k === 'font') renderSidebar();
     }
@@ -3805,6 +4927,9 @@ $('#tabBody').addEventListener('keydown', ev => {
   } else if (id === 'panelRatioW' || id === 'panelRatioH') {
     ev.preventDefault();
     setPanelAspectRatio(+$('#panelRatioW')?.value, +$('#panelRatioH')?.value);
+  } else if (id === 'customPresetName') {
+    ev.preventDefault();
+    saveCurrentAsPreset(getSelEl(), ev.target.value);
   }
 });
 
@@ -3818,7 +4943,7 @@ function setTool(v) {
   render();
   $('#hint').hidden = isMaskTool() || v === 'frame' || v === 'poly';
   $('#hint').textContent = v === 'select'
-    ? '自由分镜可直接拖移/拉边/调角点（Shift 水平/垂直 · 方向键微调）· 双击文字就地编辑'
+    ? '自由分镜可直接拖移/拉边/调角点（Shift 锁轴 · Ctrl+点击多选 · Ctrl+Shift+拖复制移动 · ? 快捷键）· 双击文字就地编辑'
     : (v === 'balloon' ? '在画面上拖出气泡大小（单击用默认大小）'
       : (v === 'fx' ? '在画面上拖出特效区域（集中线/速度线/阴郁线/闪光/网点）' : '在画面上拖出文字区域（单击用默认大小）'));
 }
@@ -3851,12 +4976,17 @@ $('#maskHide').onclick = () => applyMask('hide');
 $('#maskCancel').onclick = () => { cancelMask(); render(); };
 $('#btnNew').onclick = () => {
   if (!confirm('清空当前页面重新开始？（先保存工程可以恢复）')) return;
-  S = defaultState(); sel = null; history = []; future = []; imgCache.clear(); assets.clear(); fontAssets.clear(); cancelMask();
+  S = defaultState(); clearSel(); history = []; future = []; imgCache.clear(); assets.clear(); fontAssets.clear(); cancelMask();
+  currentFileHandle = null; currentFileName = 'manga-page-project.json'; updateProjBadge();
   inlineState = null; $('#inlineEditor').hidden = true;
   refreshAll(); fitView();
 };
-$('#btnOpenProj').onclick = () => $('#fileProj').click();
-$('#btnSaveProj').onclick = saveProject;
+$('#btnOpenProj').onclick = () => openProject();
+$('#btnSaveProj').onclick = () => saveProject();
+$('#btnSaveAsProj').onclick = () => saveProject(true);
+$('#btnShortcuts').onclick = () => { const m = $('#shortcutModal'); if (m) m.hidden = !m.hidden; };
+$('#btnCloseShortcuts').onclick = () => { const m = $('#shortcutModal'); if (m) m.hidden = true; };
+$('#shortcutModal').addEventListener('click', e => { if (e.target === $('#shortcutModal')) $('#shortcutModal').hidden = true; });
 $('#btnUndo').onclick = undo;
 $('#btnRedo').onclick = redo;
 $('#btnSnapToggle').onclick = () => {
@@ -3890,6 +5020,10 @@ $('#fileProj').addEventListener('change', ev => {
 });
 $('#fileFont').addEventListener('change', ev => {
   importFontFiles(ev.target.files);
+  ev.target.value = '';
+});
+$('#filePresets').addEventListener('change', ev => {
+  if (ev.target.files[0]) importCustomPresets(ev.target.files[0]);
   ev.target.value = '';
 });
 
